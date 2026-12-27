@@ -15,6 +15,13 @@ type Food = {
   molecularTip: string;
 };
 
+const normalize = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
 const FOODS: Food[] = [
   { id:'arroz-blanco', name:'Arroz blanco', emoji:'🍚', category:'Carbohidrato refinado', semaforo:'amarillo', companion:'Grasas saludables + fibra', companionExamples:['Aguacate','Aceite de oliva','Verduras verdes','Chía'], explanation:'El arroz blanco tiene un índice glucémico alto (~73). Combinado con grasas saludables y fibra, el vaciamiento gástrico se ralentiza y la curva de glucosa se aplana.', molecularTip:'La grasa estimula GLP-1 y PYY, hormonas que frenan el vaciamiento gástrico. La fibra forma un gel que atrapa los carbohidratos.' },
   { id:'pan-blanco', name:'Pan blanco', emoji:'🍞', category:'Carbohidrato refinado', semaforo:'rojo', companion:'Proteína + grasa + fibra', companionExamples:['Huevo','Aguacate','Salmón','Verduras'], explanation:'El pan blanco dispara la glucosa rápidamente. Si lo consumes, acompáñalo siempre con proteína, grasa y fibra para reducir el pico.', molecularTip:'La proteína estimula la insulina de forma gradual y el glucagón modula la respuesta. La grasa enlentece el vaciamiento.' },
@@ -23,6 +30,7 @@ const FOODS: Food[] = [
   { id:'avena', name:'Avena', emoji:'🥣', category:'Carbohidrato complejo', semaforo:'verde', companion:'Proteína + grasa + antioxidantes', companionExamples:['Yogur griego','Almendras','Arándanos','Chía'], explanation:'La avena es rica en beta-glucanos, fibra soluble que forma un gel y ralentiza la absorción de glucosa.', molecularTip:'Los beta-glucanos aumentan la viscosidad intestinal, retrasan la absorción y mejoran la respuesta de GLP-1.' },
   { id:'platano', name:'Plátano maduro', emoji:'🍌', category:'Fruta', semaforo:'amarillo', companion:'Proteína + grasa', companionExamples:['Mantequilla de maní','Almendras','Yogur griego','Nueces'], explanation:'El plátano maduro tiene más azúcares libres. Combínalo con proteína o grasa para moderar el pico.', molecularTip:'La grasa y la proteína ralentizan el vaciamiento gástrico y reducen la velocidad de absorción de fructosa y glucosa.' },
   { id:'manzana', name:'Manzana', emoji:'🍎', category:'Fruta', semaforo:'verde', companion:'Grasa saludable + proteína', companionExamples:['Almendras','Mantequilla de maní','Yogur griego','Nueces'], explanation:'La manzana con cáscara aporta pectina, fibra soluble que modera la glucosa. Acompáñala con grasa o proteína.', molecularTip:'La pectina forma un gel que enlentece la absorción. Los polifenoles de la cáscara inhiben la alfa-glucosidasa.' },
+  { id:'remolacha', name:'Remolacha', emoji:'🫜', category:'Verdura', semaforo:'amarillo', companion:'Proteína + grasa saludable + hoja verde', companionExamples:['Huevo','Aceite de oliva','Nueces','Espinaca'], explanation:'La remolacha cocida tiene un índice glucémico moderado por sus azúcares naturales. Con proteína, grasa y fibra su impacto glucémico se suaviza.', molecularTip:'Sus nitratos vegetales mejoran la función endotelial; la fibra y la grasa moderan la velocidad de absorción de sus azúcares.' },
   { id:'frijoles', name:'Frijoles negros', emoji:'🫘', category:'Leguminosa', semaforo:'verde', companion:'Grasa saludable + vitamina C', companionExamples:['Aguacate','Aceite de oliva','Limón','Pimiento'], explanation:'Las leguminosas tienen IG bajo y alto contenido de fibra y proteína vegetal. Son un carbohidrato inteligente.', molecularTip:'La fibra fermentable produce ácidos grasos de cadena corta que mejoran la sensibilidad a la insulina.' },
   { id:'lentejas', name:'Lentejas', emoji:'🫘', category:'Leguminosa', semaforo:'verde', companion:'Cereales integrales + verduras', companionExamples:['Arroz integral','Espinaca','Zanahoria','Aceite de oliva'], explanation:'Las lentejas combinan proteína vegetal y fibra. Con un cereal integral forman una proteína completa.', molecularTip:'La combinación leguminosa + cereal mejora el perfil de aminoácidos y mantiene estable la glucosa.' },
   { id:'pollo', name:'Pechuga de pollo', emoji:'🍗', category:'Proteína magra', semaforo:'verde', companion:'Carbohidrato integral + fibra', companionExamples:['Quinoa','Brócoli','Batata','Ensalada'], explanation:'La proteína magra modera la respuesta glucémica y aporta saciedad. Acompáñala con carbohidrato integral y fibra.', molecularTip:'La proteína estimula la saciedad vía CCK y GLP-1, y ralentiza el vaciamiento gástrico.' },
@@ -98,9 +106,9 @@ export default function MolecuDiet() {
   const aiCache = useRef<Map<string, Food>>(new Map());
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalize(query);
     if (!q) return [];
-    return FOODS.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 6);
+    return FOODS.filter((f) => normalize(f.name).includes(q) || normalize(f.category).includes(q)).slice(0, 6);
   }, [query]);
 
   const suggestionsList = useMemo(() => {
@@ -116,7 +124,7 @@ export default function MolecuDiet() {
   };
 
   const searchWithAI = async (term: string) => {
-    const key = term.trim().toLowerCase();
+    const key = normalize(term);
     if (!key || aiLoading) return;
     setAiError(null);
     setShowSuggestions(false);
@@ -129,20 +137,37 @@ export default function MolecuDiet() {
 
     setSelected(null);
     setAiLoading(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 55000);
+
     try {
       const res = await fetch('/api/suggest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: term.trim() }),
+        signal: controller.signal,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Error al buscar');
+
+      const text = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = { error: `Respuesta inválida del servidor (HTTP ${res.status})` };
+      }
+
+      if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
       const food = data as Food;
       aiCache.current.set(key, food);
       handleSelect(food);
     } catch (e: any) {
-      setAiError(e?.message || 'No se pudo buscar con IA');
+      if (e?.name === 'AbortError') {
+        setAiError('La búsqueda tardó demasiado. Intenta de nuevo o prueba otro alimento.');
+      } else {
+        setAiError(e?.message || 'No se pudo buscar con IA');
+      }
     } finally {
+      clearTimeout(timer);
       setAiLoading(false);
     }
   };
@@ -180,13 +205,13 @@ export default function MolecuDiet() {
             <span className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">🔬</span>
             <h3 className="text-xl font-bold text-slate-900">Calculadora de Combinaciones</h3>
           </div>
-          <p className="text-sm text-slate-600 mb-4">Busca cualquier alimento. Si no está en la lista, la IA lo analiza al momento.</p>
+          <p className="text-sm text-slate-600 mb-4">Busca cualquier alimento. Si no está en la lista local, la IA lo analiza al momento.</p>
           <div className="relative max-w-xl">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
             <input type="text" aria-label="Buscar alimento" value={query}
               onChange={(e) => { setQuery(e.target.value); setShowSuggestions(true); setAiError(null); }}
               onFocus={() => setShowSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && query.trim()) {
                   e.preventDefault();
@@ -194,7 +219,7 @@ export default function MolecuDiet() {
                   else searchWithAI(query);
                 }
               }}
-              placeholder="Ej. Remolacha, arroz, salmón, kale..."
+              placeholder="Ej. Remolacha, plátano, arroz, kale..."
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition"
             />
             {showSuggestions && (
@@ -236,15 +261,22 @@ export default function MolecuDiet() {
           </div>
 
           {aiError && (
-            <div className="mt-4 max-w-xl bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
-              {aiError}
+            <div className="mt-4 max-w-xl bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700 flex flex-col sm:flex-row sm:items-center gap-3">
+              <span className="flex-1">{aiError}</span>
+              <button
+                onClick={() => searchWithAI(query)}
+                disabled={aiLoading}
+                className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-60"
+              >
+                Reintentar
+              </button>
             </div>
           )}
 
           {aiLoading && (
             <div className="mt-6 max-w-xl bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex items-center gap-3">
               <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-slate-600">Analizando con IA molecular...</p>
+              <p className="text-sm text-slate-600">Analizando con IA molecular... (puede tardar unos segundos)</p>
             </div>
           )}
 
