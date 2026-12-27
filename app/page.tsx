@@ -11,6 +11,8 @@ const semaforoStyles: Record<string, { bg: string; border: string; badge: string
   rojo:     { bg:'bg-red-50',     border:'border-red-200',     badge:'bg-red-500',     text:'text-red-700',     dot:'bg-red-500'     },
 };
 
+const QUICK_FOODS = ['Pollo','Huevo','Arroz','Aguacate','Salmón','Lentejas','Brócoli','Avena','Espinaca','Atún','Frijoles','Quinoa'];
+
 function IconSearch({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -115,6 +117,14 @@ export default function MolecuDiet() {
   const [aiError, setAiError] = useState<string | null>(null);
   const aiCache = useRef<Map<string, Food>>(new Map());
 
+  // Menu states
+  const [menuMode, setMenuMode] = useState<'auto' | 'custom'>('auto');
+  const [ingredientInput, setIngredientInput] = useState('');
+  const [ingredients, setIngredients] = useState<string[]>([]);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [menuError, setMenuError] = useState<string | null>(null);
+  const [menuSource, setMenuSource] = useState<string[] | null>(null);
+
   const filtered = useMemo(() => {
     const q = normalize(query);
     if (!q) return [];
@@ -154,9 +164,66 @@ export default function MolecuDiet() {
     } finally { clearTimeout(timer); setAiLoading(false); }
   };
 
-  const generateMenu = () => {
-    const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
-    setMenu({ breakfast: pick(BREAKFASTS), lunch: pick(LUNCHES), dinner: pick(DINNERS) });
+  const addIngredient = (raw: string) => {
+    const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parts.length === 0) return;
+    setIngredients((prev) => {
+      const next = [...prev];
+      for (const p of parts) {
+        const key = normalize(p);
+        if (!next.some((x) => normalize(x) === key) && next.length < 12) next.push(p);
+      }
+      return next;
+    });
+    setIngredientInput('');
+    setMenuError(null);
+  };
+
+  const removeIngredient = (idx: number) => {
+    setIngredients((prev) => prev.filter((_, i) => i !== idx));
+    setMenuError(null);
+  };
+
+  const hasIngredient = (name: string) => ingredients.some((x) => normalize(x) === normalize(name));
+
+  const generateMenu = async () => {
+    setMenuError(null);
+
+    if (menuMode === 'auto') {
+      const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+      setMenu({ breakfast: pick(BREAKFASTS), lunch: pick(LUNCHES), dinner: pick(DINNERS) });
+      setMenuSource(null);
+      return;
+    }
+
+    if (ingredients.length === 0) {
+      setMenuError('Agrega al menos un alimento para generar el menú.');
+      return;
+    }
+
+    setMenuLoading(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      const res = await fetch('/api/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ foods: ingredients }),
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      let data: any = null;
+      try { data = JSON.parse(text); } catch { data = { error: `Respuesta inválida (HTTP ${res.status})` }; }
+      if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
+      setMenu({ breakfast: data.breakfast, lunch: data.lunch, dinner: data.dinner });
+      setMenuSource([...ingredients]);
+    } catch (e: any) {
+      if (e?.name === 'AbortError') setMenuError('La generación tardó demasiado. Intenta de nuevo.');
+      else setMenuError(e?.message || 'No se pudo generar el menú');
+    } finally {
+      clearTimeout(timer);
+      setMenuLoading(false);
+    }
   };
 
   return (
@@ -279,22 +346,157 @@ export default function MolecuDiet() {
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-600">Menú diario</p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Tu día molecular</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Un ejemplo de desayuno, almuerzo y cena construido con el principio: proteína + grasa + carbohidrato inteligente.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Un ejemplo de desayuno, almuerzo y cena construido con el principio: proteína + grasa + carbohidrato inteligente. Puedes generarlo al azar o usar tus propios alimentos.</p>
             </div>
+
             <div className="flex flex-wrap gap-2">
               {['Proteína','Grasa saludable','Carbohidrato inteligente','Fibra'].map((c) => (<span key={c} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">{c}</span>))}
             </div>
-            <div>
-              <button onClick={generateMenu} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:shadow-lg active:scale-[0.98]"><IconSparkles /> {menu ? 'Generar otro menú' : 'Generar menú molecular'}</button>
+
+            {/* Selector de modo */}
+            <div className="inline-flex w-full rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:w-auto">
+              <button
+                onClick={() => { setMenuMode('auto'); setMenuError(null); }}
+                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'auto' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                🎲 100% automático
+              </button>
+              <button
+                onClick={() => { setMenuMode('custom'); setMenuError(null); }}
+                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'custom' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                🥕 Con mis alimentos
+              </button>
             </div>
-            {menu ? (
-              <div className="grid gap-4 md:grid-cols-3">
-                <MealCard label="Desayuno" labelColor="text-emerald-600" data={menu.breakfast} />
-                <MealCard label="Almuerzo" labelColor="text-blue-600" data={menu.lunch} />
-                <MealCard label="Cena" labelColor="text-indigo-600" data={menu.dinner} />
+
+            {/* Panel de alimentos del usuario */}
+            {menuMode === 'custom' && (
+              <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
+                <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tus alimentos</label>
+
+                {ingredients.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {ingredients.map((ing, i) => (
+                      <span key={ing + i} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-1 pl-2.5 pr-1 text-xs font-medium text-emerald-700">
+                        {ing}
+                        <button
+                          onClick={() => removeIngredient(i)}
+                          aria-label={`Quitar ${ing}`}
+                          className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-200 text-emerald-800 hover:bg-emerald-300"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-3 flex max-w-xl gap-2">
+                  <input
+                    type="text"
+                    value={ingredientInput}
+                    onChange={(e) => setIngredientInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ',') {
+                        e.preventDefault();
+                        addIngredient(ingredientInput);
+                      }
+                    }}
+                    placeholder="Ej. pollo, arroz, aguacate..."
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400"
+                  />
+                  <button
+                    onClick={() => addIngredient(ingredientInput)}
+                    disabled={!ingredientInput.trim()}
+                    className="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
+                  >
+                    Añadir
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-400">Pulsa Enter o coma para añadir. Puedes agregar hasta 12 alimentos.</p>
+
+                <div className="mt-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Sugerencias rápidas</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {QUICK_FOODS.map((q) => {
+                      const added = hasIngredient(q);
+                      return (
+                        <button
+                          key={q}
+                          onClick={() => addIngredient(q)}
+                          disabled={added}
+                          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                            added
+                              ? 'cursor-default border-slate-200 bg-slate-100 text-slate-400'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
+                          }`}
+                        >
+                          {added ? `✓ ${q}` : `+ ${q}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
+            )}
+
+            <div>
+              <button
+                onClick={generateMenu}
+                disabled={menuLoading}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:shadow-lg active:scale-[0.98] disabled:opacity-60"
+              >
+                {menuLoading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent" />
+                    Generando...
+                  </>
+                ) : (
+                  <>
+                    <IconSparkles />
+                    {menuMode === 'auto'
+                      ? (menu ? 'Generar otro menú' : 'Generar menú molecular')
+                      : 'Generar menú con mis alimentos'}
+                  </>
+                )}
+              </button>
+            </div>
+
+            {menuError && (
+              <div className="flex max-w-2xl flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center">
+                <span className="flex-1">{menuError}</span>
+                <button
+                  onClick={generateMenu}
+                  disabled={menuLoading}
+                  className="self-start rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 sm:self-auto"
+                >
+                  Reintentar
+                </button>
+              </div>
+            )}
+
+            {menu ? (
+              <>
+                {menuSource && menuSource.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span className="font-semibold uppercase tracking-wide text-slate-400">Generado con:</span>
+                    {menuSource.map((f) => (
+                      <span key={f} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{f}</span>
+                    ))}
+                  </div>
+                )}
+                <div className="grid gap-4 md:grid-cols-3">
+                  <MealCard label="Desayuno" labelColor="text-emerald-600" data={menu.breakfast} />
+                  <MealCard label="Almuerzo" labelColor="text-blue-600" data={menu.lunch} />
+                  <MealCard label="Cena" labelColor="text-indigo-600" data={menu.dinner} />
+                </div>
+              </>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">Pulsa el botón para generar una propuesta diaria.</div>
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
+                {menuMode === 'auto'
+                  ? 'Pulsa el botón para generar una propuesta diaria.'
+                  : 'Agrega tus alimentos arriba y pulsa el botón para generar un menú molecular.'}
+              </div>
             )}
           </section>
         )}
