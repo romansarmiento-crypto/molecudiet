@@ -49,16 +49,15 @@ export async function POST(req: Request) {
   const startedAt = Date.now();
 
   try {
-    const { foods } = await req.json();
+    const body = await req.json();
+    const foods = body?.foods;
+    const includeRecipes = Boolean(body?.includeRecipes);
+
     if (!Array.isArray(foods) || foods.length === 0) {
       return NextResponse.json({ error: 'Debes agregar al menos un alimento.' }, { status: 400 });
     }
 
-    const list = foods
-      .map((f: any) => String(f).trim())
-      .filter(Boolean)
-      .slice(0, 12);
-
+    const list = foods.map((f: any) => String(f).trim()).filter(Boolean).slice(0, 12);
     if (list.length === 0) {
       return NextResponse.json({ error: 'Debes agregar al menos un alimento.' }, { status: 400 });
     }
@@ -71,19 +70,32 @@ export async function POST(req: Request) {
       );
     }
 
+    const recipeRule = includeRecipes
+      ? `Incluye en cada comida un campo "recipe" con un array de 3 a 5 pasos cortos de preparación en español (máx 15 palabras por paso).`
+      : `No incluyas el campo "recipe".`;
+
+    const shape = includeRecipes
+      ? `{
+  "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji", "recipe": ["paso 1", "paso 2", "paso 3"] },
+  "lunch": { "name": "...", "desc": "...", "emoji": "...", "recipe": ["..."] },
+  "dinner": { "name": "...", "desc": "...", "emoji": "...", "recipe": ["..."] }
+}`
+      : `{
+  "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji" },
+  "lunch": { "name": "...", "desc": "...", "emoji": "..." },
+  "dinner": { "name": "...", "desc": "...", "emoji": "..." }
+}`;
+
     const prompt = `Eres un experto en nutrición molecular. Genera un menú diario (desayuno, almuerzo y cena) que use como base o acompañamiento estos alimentos del usuario: ${list.join(', ')}.
 Cada comida debe seguir el principio molecular: proteína + grasa saludable + carbohidrato inteligente + fibra.
 Devuelve EXCLUSIVAMENTE un JSON válido (sin markdown, sin texto extra) con esta forma exacta:
-{
-  "breakfast": { "name": "Nombre del desayuno", "desc": "Breve explicación molecular (máx 12 palabras)", "emoji": "Un emoji" },
-  "lunch": { "name": "...", "desc": "...", "emoji": "..." },
-  "dinner": { "name": "...", "desc": "...", "emoji": "..." }
-}
+${shape}
 Reglas:
 - Usa los alimentos indicados por el usuario en al menos una comida (idealmente en varias).
 - Si el usuario da alimentos que no combinan entre sí, acompáñalos con proteína/grasa/fibra para aplanar la glucosa.
+- ${recipeRule}
 - Responde en español.
-- Descripciones cortas (máx 12 palabras) que mencionen el principio molecular (ej: "Proteína + grasa + fibra").`;
+- Descripciones cortas (máx 12 palabras) que mencionen el principio molecular.`;
 
     const contents = [{ role: 'user', parts: [{ text: prompt }] }];
 
@@ -124,7 +136,6 @@ Reglas:
     outer: for (const model of candidateModels) {
       for (const payload of payloadVariants) {
         if (Date.now() - startedAt > TOTAL_BUDGET_MS) break outer;
-
         const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
         const timeout = Math.max(3000, Math.min(CALL_TIMEOUT_MS, remaining));
 
@@ -192,11 +203,17 @@ Reglas:
       }
     }
 
-    const normalizeMeal = (m: any, fallbackEmoji: string) => ({
-      name: String(m?.name || 'Comida molecular'),
-      desc: String(m?.desc || 'Proteína + grasa + fibra'),
-      emoji: String(m?.emoji || fallbackEmoji),
-    });
+    const normalizeMeal = (m: any, fallbackEmoji: string) => {
+      const base: any = {
+        name: String(m?.name || 'Comida molecular'),
+        desc: String(m?.desc || 'Proteína + grasa + fibra'),
+        emoji: String(m?.emoji || fallbackEmoji),
+      };
+      if (includeRecipes && Array.isArray(m?.recipe) && m.recipe.length > 0) {
+        base.recipe = m.recipe.slice(0, 8).map((s: any) => String(s).trim()).filter(Boolean);
+      }
+      return base;
+    };
 
     const result = {
       breakfast: normalizeMeal(parsed.breakfast, '🍳'),
