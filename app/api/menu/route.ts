@@ -1,0 +1,214 @@
+import { NextResponse } from 'next/server';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
+const TOTAL_BUDGET_MS = 25000;
+const CALL_TIMEOUT_MS = 12000;
+
+function cleanModel(m?: string) {
+  return (m || '').trim().replace(/^models\//, '');
+}
+
+function extractText(data: any): string {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  return parts
+    .filter((p: any) => !p?.thought)
+    .map((p: any) => p?.text || '')
+    .join('')
+    .trim();
+}
+
+async function callGemini(url: string, payload: any, timeoutMs: number) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    const text = await res.text();
+    let data: any = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { raw: text };
+    }
+    return { res, data, text };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function POST(req: Request) {
+  const startedAt = Date.now();
+
+  try {
+    const { foods } = await req.json();
+    if (!Array.isArray(foods) || foods.length === 0) {
+      return NextResponse.json({ error: 'Debes agregar al menos un alimento.' }, { status: 400 });
+    }
+
+    const list = foods
+      .map((f: any) => String(f).trim())
+      .filter(Boolean)
+      .slice(0, 12);
+
+    if (list.length === 0) {
+      return NextResponse.json({ error: 'Debes agregar al menos un alimento.' }, { status: 400 });
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: 'Falta GEMINI_API_KEY en Vercel. Settings → Environment Variables y luego Redeploy.' },
+        { status: 500 }
+      );
+    }
+
+    const prompt = `Eres un experto en nutrición molecular. Genera un menú diario (desayuno, almuerzo y cena) que use como base o acompañamiento estos alimentos del usuario: ${list.join(', ')}.
+Cada comida debe seguir el principio molecular: proteína + grasa saludable + carbohidrato inteligente + fibra.
+Devuelve EXCLUSIVAMENTE un JSON válido (sin markdown, sin texto extra) con esta forma exacta:
+{
+  "breakfast": { "name": "Nombre del desayuno", "desc": "Breve explicación molecular (máx 12 palabras)", "emoji": "Un emoji" },
+  "lunch": { "name": "...", "desc": "...", "emoji": "..." },
+  "dinner": { "name": "...", "desc": "...", "emoji": "..." }
+}
+Reglas:
+- Usa los alimentos indicados por el usuario en al menos una comida (idealmente en varias).
+- Si el usuario da alimentos que no combinan entre sí, acompáñalos con proteína/grasa/fibra para aplanar la glucosa.
+- Responde en español.
+- Descripciones cortas (máx 12 palabras) que mencionen el principio molecular (ej: "Proteína + grasa + fibra").`;
+
+    const contents = [{ role: 'user', parts: [{ text: prompt }] }];
+
+    const candidateModels = Array.from(
+      new Set(
+        [
+          cleanModel(process.env.GEMINI_MODEL),
+          'gemini-3.5-flash-lite',
+          'gemini-3.8-flash',
+          'gemini-2.5-flash',
+        ].filter(Boolean)
+      )
+    );
+
+    const payloadVariants = [
+      {
+        contents,
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      },
+      {
+        contents,
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+        },
+      },
+    ];
+
+    let rawText = '';
+    let lastError = '';
+    let lastCode: number | undefined;
+    let lastStatus = '';
+
+    outer: for (const model of candidateModels) {
+      for (const payload of payloadVariants) {
+        if (Date.now() - startedAt > TOTAL_BUDGET_MS) break outer;
+
+        const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+        const timeout = Math.max(3000, Math.min(CALL_TIMEOUT_MS, remaining));
+
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+          const { res, data, text } = await callGemini(url, payload, timeout);
+
+          if (res.ok) {
+            rawText = extractText(data);
+            if (rawText) break outer;
+            lastError = 'Respuesta vacía de la IA';
+            continue;
+          }
+
+          const e = data?.error;
+          lastCode = e?.code ?? res.status;
+          lastStatus = e?.status || '';
+          lastError = e?.message || text?.slice(0, 300) || `HTTP ${res.status}`;
+
+          if (res.status === 401 || res.status === 403 || res.status === 429) break outer;
+          if (res.status === 400 || res.status === 404) continue;
+          if (res.status === 503 || res.status >= 500) continue;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') {
+            lastError = 'Timeout';
+            lastCode = 504;
+          } else {
+            lastError = err?.message || 'Error de red';
+          }
+        }
+      }
+    }
+
+    if (!rawText) {
+      const saturated = lastCode === 503 || lastStatus === 'UNAVAILABLE';
+      const quota = lastCode === 429;
+      const auth = lastCode === 403 || lastCode === 401;
+
+      const friendly = quota
+        ? 'Se agotó la cuota gratuita de IA por hoy. Intenta más tarde.'
+        : auth
+        ? 'La clave de Gemini no es válida o no tiene permisos.'
+        : saturated
+        ? 'La IA de Google está saturada (503). Espera unos segundos y pulsa Reintentar.'
+        : `No se pudo generar el menú. Detalle: ${lastError || 'desconocido'}`;
+
+      return NextResponse.json(
+        { error: friendly, detail: lastError, code: lastCode },
+        { status: saturated ? 503 : quota ? 429 : 502 }
+      );
+    }
+
+    let parsed: any;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (!match) {
+        return NextResponse.json({ error: 'La IA no devolvió JSON válido.' }, { status: 502 });
+      }
+      try {
+        parsed = JSON.parse(match[0]);
+      } catch {
+        return NextResponse.json({ error: 'No se pudo interpretar el JSON de la IA.' }, { status: 502 });
+      }
+    }
+
+    const normalizeMeal = (m: any, fallbackEmoji: string) => ({
+      name: String(m?.name || 'Comida molecular'),
+      desc: String(m?.desc || 'Proteína + grasa + fibra'),
+      emoji: String(m?.emoji || fallbackEmoji),
+    });
+
+    const result = {
+      breakfast: normalizeMeal(parsed.breakfast, '🍳'),
+      lunch: normalizeMeal(parsed.lunch, '🍱'),
+      dinner: normalizeMeal(parsed.dinner, '🍽️'),
+    };
+
+    return NextResponse.json(result);
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: 'Error inesperado: ' + (err?.message || 'desconocido') },
+      { status: 500 }
+    );
+  }
+}
