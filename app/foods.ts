@@ -11,7 +11,7 @@ export type Food = {
   explanation: string;
   molecularTip: string;
 };
-
+export type Meal = { name: string; desc: string; emoji: string; recipe?: string[] };
 export const BREAKFASTS: Meal[] = [
   { name:'Huevos revueltos con aguacate y pan integral', desc:'Proteína + grasa saludable + carbohidrato integral', emoji:'🍳', recipe:['Bate 2 huevos con una pizca de sal.','Calienta una sartén con aceite de oliva a fuego medio.','Revuelve los huevos hasta que cuajen ligeramente.','Tuesta el pan integral y sirve con aguacate laminado.'] },
   { name:'Yogur griego con nueces, chía y arándanos', desc:'Proteína láctea + omega-3 + fibra soluble', emoji:'🥛', recipe:['Sirve una porción de yogur griego natural en un bowl.','Añade 1 cucharada de chía y mezcla.','Agrega arándanos y nueces troceadas.','Deja reposar 5 minutos para que la chía gelifique.'] },
