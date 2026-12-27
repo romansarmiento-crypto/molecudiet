@@ -794,68 +794,6 @@ export const PROFILES: Profile[] = [
     caution: 'Educativo. No recomendado en embarazo, lactancia, diabetes tipo 1 o trastornos alimentarios.',
   },
 ];
-export const PROFILES: Profile[] = [
-  {
-    id: 'insulina',
-    name: 'Resistencia a la insulina / SOP',
-    emoji: '🩸',
-    description: 'Prioriza alimentos que mejoran la sensibilidad a la insulina y aplanan los picos de glucosa.',
-    prioritize: ['fibra', 'magnesio', 'proteina', 'grasa-saludable', 'polifenoles'],
-    tips: [
-      'Combina siempre carbohidratos con proteína, grasa saludable y fibra.',
-      'El magnesio (espinaca, almendras, semillas) es cofactor de la señalización de la insulina.',
-      'Los polifenoles (arándanos, té verde, aceite de oliva) reducen el estrés oxidativo.',
-    ],
-  },
-  {
-    id: 'higado',
-    name: 'Hígado graso',
-    emoji: '🫁',
-    description: 'Reduce fructosa líquida y prioriza alimentos que favorecen la beta-oxidación hepática.',
-    prioritize: ['fibra', 'proteina', 'omega-3', 'polifenoles'],
-    tips: [
-      'Evita jugos y refrescos: la fructosa líquida estimula la lipogénesis hepática.',
-      'El omega-3 del pescado azul reduce la grasa hepática.',
-      'El café sin azúcar y el té verde tienen efecto hepatoprotector.',
-    ],
-  },
-  {
-    id: 'microbiota',
-    name: 'Salud intestinal / Microbiota',
-    emoji: '🦠',
-    description: 'Prioriza fibra fermentable y probióticos para diversificar tu microbiota.',
-    prioritize: ['fibra', 'probióticos', 'beta-glucanos', 'polifenoles'],
-    tips: [
-      'Apunta a 30 vegetales distintos por semana para diversificar la microbiota.',
-      'Los probióticos (yogur, kéfir) y prebióticos (ajo, cebolla, plátano verde) trabajan juntos.',
-      'La fibra fermentable produce butirato, que mejora la salud del colon.',
-    ],
-  },
-  {
-    id: 'deporte',
-    name: 'Rendimiento deportivo',
-    emoji: '🏃',
-    description: 'Combina carbohidratos inteligentes con proteína y electrolitos según el momento del entrenamiento.',
-    prioritize: ['proteina', 'potasio', 'magnesio', 'fibra', 'grasa-saludable'],
-    tips: [
-      'Antes de entrenar: carbohidrato + algo de proteína; después: proteína + carbohidrato.',
-      'El potasio (plátano, aguacate) y el magnesio ayudan a la recuperación muscular.',
-      'La hidratación con electrolitos es clave en sesiones largas.',
-    ],
-  },
-  {
-    id: 'antiinflamatorio',
-    name: 'Antiinflamatorio / Longevidad',
-    emoji: '🌿',
-    description: 'Prioriza omega-3, polifenoles y antioxidantes para reducir la inflamación crónica.',
-    prioritize: ['omega-3', 'polifenoles', 'antocianinas', 'vitamina-c', 'vitamina-e', 'sulforafano'],
-    tips: [
-      'El omega-3 (salmón, sardina, nueces, chía) reduce marcadores inflamatorios.',
-      'Los polifenoles del aceite de oliva virgen extra y las frutas del bosque son potentes antiinflamatorios.',
-      'El sulforafano del brócoli activa la vía Nrf2 y reduce el estrés oxidativo.',
-    ],
-  },
-];
 
 // ─── TAGS ───
 export const ALL_TAGS: BioTag[] = [
