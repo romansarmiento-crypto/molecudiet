@@ -1,5 +1,6 @@
 export type FoodType = 'carb' | 'protein' | 'fat' | 'fiber' | 'veggie' | 'fruit' | 'drink' | 'ultra';
 export type BestTime = 'morning' | 'midday' | 'evening' | 'anytime' | 'avoid';
+
 export type BioTag =
   | 'proteina' | 'fibra' | 'grasa-saludable' | 'omega-3' | 'vitamina-c'
   | 'hierro' | 'magnesio' | 'polifenoles' | 'probióticos' | 'sulforafano'
@@ -164,7 +165,6 @@ const ROWS: Row[] = [
 
 // ─── TAGS POR BIOACTIVO ───
 const TAG_OVERRIDES: Record<string, BioTag[]> = {
-  // Pescados y mariscos
   'salmon': ['omega-3', 'proteina', 'vitamina-d', 'colina', 'selenio'],
   'sardina': ['omega-3', 'calcio', 'proteina', 'vitamina-d', 'vitamina-b12', 'selenio', 'yodo'],
   'trucha': ['omega-3', 'proteina', 'vitamina-d'],
@@ -172,21 +172,18 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'pescado-blanco': ['proteina', 'vitamina-b12', 'yodo'],
   'camarones': ['proteina', 'selenio', 'yodo'],
   'tilapia': ['proteina'],
-  // Carnes
   'carne-res': ['proteina', 'hierro', 'vitamina-b12', 'zinc'],
   'cerdo': ['proteina', 'hierro', 'vitamina-b12', 'zinc'],
   'cordero': ['proteina', 'hierro', 'vitamina-b12', 'zinc'],
   'pollo': ['proteina', 'selenio', 'colina'],
   'pavo': ['proteina', 'selenio', 'zinc'],
   'huevo': ['proteina', 'grasa-saludable', 'vitamina-d', 'vitamina-b12', 'zinc', 'selenio', 'colina', 'yodo'],
-  // Lácteos
   'yogur-griego': ['proteina', 'probióticos', 'calcio', 'vitamina-b12', 'yodo'],
   'yogur-natural': ['proteina', 'probióticos', 'calcio', 'vitamina-b12', 'yodo'],
   'kefir': ['proteina', 'probióticos', 'calcio', 'vitamina-b12'],
   'queso': ['calcio', 'proteina', 'vitamina-b12'],
   'queso-fresco': ['calcio', 'proteina', 'vitamina-b12'],
   'leche': ['calcio', 'proteina', 'vitamina-b12', 'yodo'],
-  // Vegetales
   'espinaca': ['hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
   'acelga': ['hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
   'kale': ['calcio', 'sulforafano', 'fibra', 'vitamina-c', 'folato'],
@@ -202,7 +199,6 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'remolacha': ['folato', 'potasio', 'fibra'],
   'ahuyama': ['vitamina-c', 'potasio', 'fibra'],
   'zanahoria': ['vitamina-c', 'fibra'],
-  // Legumbres
   'lentejas': ['hierro', 'fibra', 'proteina', 'folato', 'potasio'],
   'lentejas-rojas': ['hierro', 'fibra', 'proteina', 'folato', 'potasio'],
   'frijoles-negros': ['fibra', 'proteina', 'hierro', 'folato', 'magnesio'],
@@ -215,7 +211,6 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'tofu': ['proteina', 'calcio', 'hierro'],
   'tempeh': ['proteina', 'probióticos', 'fibra'],
   'edamame': ['proteina', 'fibra', 'magnesio', 'folato'],
-  // Frutas
   'manzana': ['fibra', 'polifenoles'],
   'manzana-verde': ['fibra', 'polifenoles'],
   'pera': ['fibra'],
@@ -238,7 +233,6 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'fresa': ['antocianinas', 'polifenoles', 'vitamina-c'],
   'uvas': ['polifenoles', 'antocianinas'],
   'aguacate': ['grasa-saludable', 'potasio', 'fibra', 'folato'],
-  // Frutos secos y semillas
   'nueces': ['omega-3', 'polifenoles', 'grasa-saludable', 'selenio', 'magnesio'],
   'almendras': ['grasa-saludable', 'magnesio', 'vitamina-e', 'proteina', 'zinc', 'calcio'],
   'pistachos': ['grasa-saludable', 'proteina', 'potasio'],
@@ -249,7 +243,6 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'aceite-oliva': ['grasa-saludable', 'polifenoles', 'vitamina-e'],
   'aceitunas': ['grasa-saludable', 'polifenoles'],
   'coco': ['grasa-saludable', 'fibra'],
-  // Cereales
   'avena': ['beta-glucanos', 'fibra', 'magnesio', 'proteina'],
   'cebada': ['beta-glucanos', 'fibra', 'magnesio'],
   'quinoa': ['proteina', 'fibra', 'magnesio', 'hierro', 'folato'],
@@ -257,7 +250,6 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'arroz-integral': ['fibra', 'magnesio', 'selenio'],
   'arroz-negro': ['antocianinas', 'fibra', 'magnesio'],
   'arroz-blanco': ['selenio'],
-  // Bebidas y otros
   'cafe': ['polifenoles'],
   'te-verde': ['polifenoles'],
   'chocolate': ['polifenoles', 'magnesio', 'hierro'],
@@ -395,7 +387,6 @@ type ScoreInput = {
 export function computePlateScore(items: ScoreInput[]): PlateScore {
   const breakdown: ScoreBreakdown[] = [];
 
-  // 1. Proteína (25 pts)
   const hasProtein = items.some((i) => i.type === 'protein' || i.tags.includes('proteina'));
   const proteinScore = hasProtein ? 25 : 0;
   breakdown.push({
@@ -405,7 +396,6 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
     hint: hasProtein ? 'Presente: ralentiza el vaciamiento gástrico.' : 'Añade proteína (huevo, pollo, tofu, legumbres).',
   });
 
-  // 2. Grasa saludable (20 pts)
   const hasFat = items.some((i) => i.type === 'fat' || i.tags.includes('grasa-saludable'));
   const fatScore = hasFat ? 20 : 0;
   breakdown.push({
@@ -415,7 +405,6 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
     hint: hasFat ? 'Presente: estimula GLP-1 y frena el vaciamiento.' : 'Añade aguacate, aceite de oliva, frutos secos o semillas.',
   });
 
-  // 3. Fibra (20 pts)
   const hasFiber = items.some((i) => i.type === 'fiber' || i.type === 'veggie' || i.tags.includes('fibra'));
   const fiberScore = hasFiber ? 20 : 0;
   breakdown.push({
@@ -425,7 +414,6 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
     hint: hasFiber ? 'Presente: forma un gel que ralentiza la absorción.' : 'Añade vegetales, fruta con cáscara, chía o legumbres.',
   });
 
-  // 4. Carga glucémica (20 pts)
   const totalGL = items.reduce((sum, i) => sum + (i.gi * (i.carbs * (i.portion / 100)) / 100), 0);
   let glScore = 3;
   if (totalGL <= 10) glScore = 20;
@@ -438,8 +426,7 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
     hint: `CG total ≈ ${Math.round(totalGL * 10) / 10}. ${totalGL <= 10 ? 'Baja: excelente.' : totalGL <= 19 ? 'Media: aceptable.' : 'Alta: reduce porciones o añade fibra/grasa.'}`,
   });
 
-  // 5. Diversidad bioactiva (15 pts)
-    const bioTags: BioTag[] = ['omega-3', 'polifenoles', 'antocianinas', 'sulforafano', 'licopeno', 'probióticos', 'beta-glucanos', 'vitamina-c', 'vitamina-e', 'magnesio', 'hierro', 'calcio', 'vitamina-d', 'vitamina-b12', 'folato', 'zinc', 'selenio', 'colina', 'yodo'];
+  const bioTags: BioTag[] = ['omega-3', 'polifenoles', 'antocianinas', 'sulforafano', 'licopeno', 'probióticos', 'beta-glucanos', 'vitamina-c', 'vitamina-e', 'magnesio', 'hierro', 'calcio', 'vitamina-d', 'vitamina-b12', 'folato', 'zinc', 'selenio', 'colina', 'yodo'];
   const foundTags = new Set<BioTag>();
   for (const i of items) for (const t of i.tags) if (bioTags.includes(t)) foundTags.add(t);
   const bioScore = Math.min(15, foundTags.size * 3);
@@ -489,7 +476,6 @@ export const PROFILE_CATEGORIES: { id: ProfileCategory; label: string; emoji: st
 ];
 
 export const PROFILES: Profile[] = [
-  // ─── GLUCOSA Y METABOLISMO ───
   {
     id: 'insulina', category: 'glucosa',
     name: 'Resistencia a la insulina / SOP', emoji: '🩸',
@@ -511,7 +497,7 @@ export const PROFILES: Profile[] = [
       'Evita azúcares libres y jugos; prioriza la fruta entera con cáscara.',
       'El magnesio y el cromo (granos enteros, vegetales) apoyan la señalización de la insulina.',
     ],
-    caution: 'Educativo. Si tienes diabetes, coordina los cambios con tu médico o educador en diabetes y no suspendas tu medicación.',
+    caution: 'Educativo. Si tienes diabetes, coordina los cambios con tu médico y no suspendas tu medicación.',
   },
   {
     id: 'higado', category: 'glucosa',
@@ -547,8 +533,6 @@ export const PROFILES: Profile[] = [
     ],
     caution: 'Educativo. Si tienes hipertensión, no suspendas tu medicación; coordina con tu médico.',
   },
-
-  // ─── DIGESTIVO Y MICROBIOTA ───
   {
     id: 'microbiota', category: 'digestivo',
     name: 'Salud intestinal / Microbiota', emoji: '🦠',
@@ -605,8 +589,6 @@ export const PROFILES: Profile[] = [
       'El magnesio (espinaca, almendras, semillas) relaja el intestino.',
     ],
   },
-
-  // ─── HORMONAL Y ETAPAS DE LA VIDA ───
   {
     id: 'menopausia', category: 'hormonal',
     name: 'Menopausia / perimenopausia', emoji: '⚖️',
@@ -639,7 +621,7 @@ export const PROFILES: Profile[] = [
       'El hierro y el calcio son críticos; combínalos con vitamina C para absorber mejor.',
       'Evita alcohol, pescado crudo, carnes crudas y quesos no pasteurizados.',
     ],
-    caution: 'Educativo. El embarazo y la lactancia requieren seguimiento médico y suplementación específica (ácido fólico, hierro, yodo, etc.).',
+    caution: 'Educativo. El embarazo y la lactancia requieren seguimiento médico y suplementación específica.',
   },
   {
     id: 'tiroides', category: 'hormonal',
@@ -664,8 +646,6 @@ export const PROFILES: Profile[] = [
       'Los antioxidantes (tomate, arándanos, aceite de oliva) protegen la fertilidad.',
     ],
   },
-
-  // ─── CUERPO Y RENDIMIENTO ───
   {
     id: 'deporte', category: 'cuerpo',
     name: 'Rendimiento deportivo', emoji: '🏃',
@@ -710,8 +690,6 @@ export const PROFILES: Profile[] = [
       'El entrenamiento de fuerza es el mejor estímulo para preservar masa muscular.',
     ],
   },
-
-  // ─── LONGEVIDAD Y BIENESTAR ───
   {
     id: 'antiinflamatorio', category: 'longevidad',
     name: 'Antiinflamatorio / Longevidad', emoji: '🌿',
@@ -756,8 +734,6 @@ export const PROFILES: Profile[] = [
       'La proteína y el entrenamiento de fuerza preservan masa ósea.',
     ],
   },
-
-  // ─── ESTILO DE VIDA ───
   {
     id: 'vegano', category: 'estilo',
     name: 'Vegano / vegetariano', emoji: '🌱',
@@ -795,7 +771,6 @@ export const PROFILES: Profile[] = [
   },
 ];
 
-// ─── TAGS ───
 export const ALL_TAGS: BioTag[] = [
   'proteina', 'fibra', 'grasa-saludable', 'omega-3', 'vitamina-c',
   'hierro', 'magnesio', 'polifenoles', 'probióticos', 'sulforafano',
