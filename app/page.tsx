@@ -106,7 +106,7 @@ function MealCard({ label, labelColor, data }: { label: string; labelColor: stri
 }
 
 export default function MolecuDiet() {
-  const [tab, setTab] = useState<'calc' | 'menu' | 'semaforo'>('calc');
+  const [tab, setTab] = useState<'calc' | 'menu'>('calc');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Food | null>(null);
   const [menu, setMenu] = useState<{ breakfast: Meal; lunch: Meal; dinner: Meal } | null>(null);
@@ -175,10 +175,9 @@ export default function MolecuDiet() {
             <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Prototipo educativo</span>
           </div>
           <div className="pb-3">
-            <nav className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:inline-grid sm:w-auto">
+            <nav className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:inline-grid sm:w-auto">
               <TabBtn active={tab === 'calc'} onClick={() => setTab('calc')} icon={<IconFlask />} label="Calculadora" />
               <TabBtn active={tab === 'menu'} onClick={() => setTab('menu')} icon={<IconPlate />} label="Menú" />
-              <TabBtn active={tab === 'semaforo'} onClick={() => setTab('semaforo')} icon={<IconTraffic />} label="Semáforo" />
             </nav>
           </div>
         </div>
@@ -300,30 +299,48 @@ export default function MolecuDiet() {
           </section>
         )}
 
-        {tab === 'semaforo' && (
-          <section className="space-y-6">
+        {/* ═══════════ SEMÁFORO SIEMPRE VISIBLE ═══════════ */}
+        <section className="mt-14 border-t border-slate-200/70 pt-10">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+              <IconTraffic className="h-4 w-4" />
+            </span>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-600">Semáforo</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Semáforo molecular</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Clasificación visual de combinaciones según su impacto en la glucosa y la insulina.</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-600">Referencia permanente</p>
+              <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Semáforo molecular</h2>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
-              {SEMAFORO_DATA.map((s) => {
-                const st = semaforoStyles[s.key];
-                return (
-                  <div key={s.key} className={`rounded-2xl border p-5 ${st.border} ${st.bg}`}>
-                    <div className="flex items-center gap-2"><span className={`h-3 w-3 rounded-full ${st.dot}`} /><h4 className={`text-sm font-bold ${st.text}`}>{s.title} — {s.subtitle}</h4></div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600">{s.description}</p>
-                    <ul className="mt-4 space-y-2">
-                      {s.items.map((item, i) => (<li key={i} className="flex items-start gap-2 text-xs text-slate-700"><span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${st.dot}`} />{item}</li>))}
-                    </ul>
+          </div>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+            Clasificación visual de combinaciones según su impacto en la glucosa y la insulina. Consúltala siempre que quieras.
+          </p>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {SEMAFORO_DATA.map((s) => {
+              const st = semaforoStyles[s.key];
+              return (
+                <div key={s.key} className={`rounded-2xl border p-5 ${st.border} ${st.bg}`}>
+                  <div className="flex items-center gap-2">
+                    <span className={`h-3 w-3 rounded-full ${st.dot}`} />
+                    <h4 className={`text-sm font-bold ${st.text}`}>{s.title} — {s.subtitle}</h4>
                   </div>
-                );
-              })}
-            </div>
-            <div className="rounded-2xl border border-slate-200/70 bg-white p-5 text-xs leading-relaxed text-slate-500">Nota: la clasificación es orientativa y educativa. No sustituye consejo médico.</div>
-          </section>
-        )}
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{s.description}</p>
+                  <ul className="mt-4 space-y-2">
+                    {s.items.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs text-slate-700">
+                        <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${st.dot}`} />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white p-5 text-xs leading-relaxed text-slate-500">
+            Nota: la clasificación es orientativa y educativa. El impacto real depende de porciones, preparación, contexto de la comida y metabolismo individual. No sustituye consejo médico.
+          </div>
+        </section>
       </main>
 
       <footer className="border-t border-slate-200/70 py-6 text-center text-xs text-slate-500">MolecuDiet · Prototipo educativo · No sustituye consejo médico</footer>
