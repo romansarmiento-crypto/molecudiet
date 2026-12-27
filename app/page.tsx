@@ -10,6 +10,7 @@ import {
   loadSavedPlates, persistSavedPlates, makeId, shoppingGroup, SHOPPING_ORDER,
   type SavedPlate,
 } from './storage';
+import { LESSONS, LESSON_CATEGORIES, type Lesson, type LessonCategory } from './lessons';
 
 const normalize = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -51,6 +52,9 @@ function IconRobot({ className = 'h-4 w-4' }: { className?: string }) {
 }
 function IconCart({ className = 'h-4 w-4' }: { className?: string }) {
   return (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>);
+}
+function IconBook({ className = 'h-4 w-4' }: { className?: string }) {
+  return (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg>);
 }
 
 function GlucoseChart({ semaforo }: { semaforo: Semaforo }) {
@@ -232,7 +236,7 @@ function MealCard({ label, labelColor, data, showRecipe }: { label: string; labe
 }
 
 export default function MolecuDiet() {
-  const [tab, setTab] = useState<'calc' | 'menu' | 'compras'>('calc');
+const [tab, setTab] = useState<'calc' | 'menu' | 'compras' | 'aprende'>('calc');
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -262,6 +266,7 @@ export default function MolecuDiet() {
   const [saveName, setSaveName] = useState('');
   const [shoppingSource, setShoppingSource] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const [lessonCat, setLessonCat] = useState<LessonCategory | 'todas'>('todas');
 
   const activePlate = compareMode ? (editing === 'A' ? plateA : plateB) : plateA;
 
@@ -558,10 +563,11 @@ export default function MolecuDiet() {
             <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Prototipo educativo</span>
           </div>
           <div className="pb-3">
-            <nav className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:inline-grid sm:w-auto">
+            <nav className="grid w-full grid-cols-4 gap-1 rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:inline-grid sm:w-auto">
               <TabBtn active={tab === 'calc'} onClick={() => setTab('calc')} icon={<IconFlask />} label="Calculadora" />
               <TabBtn active={tab === 'menu'} onClick={() => setTab('menu')} icon={<IconPlate />} label="Menú" />
               <TabBtn active={tab === 'compras'} onClick={() => setTab('compras')} icon={<IconCart />} label="Compras" />
+              <TabBtn active={tab === 'aprende'} onClick={() => setTab('aprende')} icon={<IconBook />} label="Aprende" />
             </nav>
           </div>
         </div>
@@ -1254,6 +1260,53 @@ export default function MolecuDiet() {
                 </div>
               </>
             )}
+          </section>
+        )}
+
+        {tab === 'aprende' && (
+          <section className="space-y-6">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-purple-600">Aprende</p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Micro-lecciones moleculares</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Doce conceptos clave para entender por qué combinamos alimentos. Pulsa cada tarjeta para ver la explicación y la idea clave.</p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['todas', ...LESSON_CATEGORIES] as const).map((c) => {
+                const active = lessonCat === c;
+                return (
+                  <button
+                    key={c}
+                    onClick={() => setLessonCat(c)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${active ? 'border-purple-400 bg-purple-50 text-purple-700 ring-1 ring-purple-300' : 'border-slate-200 bg-white text-slate-600 hover:border-purple-300 hover:bg-purple-50/40'}`}
+                  >
+                    {c === 'todas' ? 'Todas' : c}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              {LESSONS.filter((l) => lessonCat === 'todas' || l.category === lessonCat).map((lesson) => (
+                <details key={lesson.id} className="group rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm transition hover:shadow-md">
+                  <summary className="flex cursor-pointer list-none items-start gap-3 select-none">
+                    <span className="text-2xl">{lesson.emoji}</span>
+                    <div className="flex-1">
+                      <span className="rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700">{lesson.category}</span>
+                      <h4 className="mt-1 font-semibold leading-snug text-slate-900">{lesson.question}</h4>
+                    </div>
+                    <span className="mt-1 text-slate-400 transition group-open:rotate-180">▾</span>
+                  </summary>
+                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                    <p className="text-sm leading-relaxed text-slate-600">{lesson.answer}</p>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Idea clave</p>
+                      <p className="mt-1 text-xs leading-relaxed text-emerald-800">{lesson.takeaway}</p>
+                    </div>
+                  </div>
+                </details>
+              ))}
+            </div>
           </section>
         )}
 
