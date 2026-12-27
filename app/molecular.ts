@@ -4,7 +4,8 @@ export type BioTag =
   | 'proteina' | 'fibra' | 'grasa-saludable' | 'omega-3' | 'vitamina-c'
   | 'hierro' | 'magnesio' | 'polifenoles' | 'probióticos' | 'sulforafano'
   | 'beta-glucanos' | 'antocianinas' | 'licopeno' | 'calcio' | 'vitamina-e'
-  | 'potasio' | 'azucar-libre';
+  | 'potasio' | 'azucar-libre'
+  | 'vitamina-d' | 'vitamina-b12' | 'folato' | 'zinc' | 'selenio' | 'colina' | 'yodo';
 
 export type MolecularData = {
   gi: number;
@@ -163,85 +164,103 @@ const ROWS: Row[] = [
 
 // ─── TAGS POR BIOACTIVO ───
 const TAG_OVERRIDES: Record<string, BioTag[]> = {
-  'salmon': ['omega-3', 'proteina'],
-  'sardina': ['omega-3', 'calcio', 'proteina'],
-  'trucha': ['omega-3', 'proteina'],
-  'atun': ['omega-3', 'proteina'],
-  'nueces': ['omega-3', 'polifenoles', 'grasa-saludable'],
-  'chia': ['omega-3', 'fibra', 'grasa-saludable'],
-  'linaza': ['omega-3', 'fibra'],
-  'espinaca': ['hierro', 'magnesio', 'fibra', 'vitamina-c'],
-  'acelga': ['hierro', 'magnesio', 'fibra', 'vitamina-c'],
-  'lentejas': ['hierro', 'fibra', 'proteina'],
-  'lentejas-rojas': ['hierro', 'fibra', 'proteina'],
-  'frijoles-negros': ['fibra', 'proteina', 'hierro'],
-  'frijoles-rojos': ['fibra', 'proteina', 'hierro'],
-  'frijoles-pintos': ['fibra', 'proteina', 'hierro'],
-  'garbanzos': ['fibra', 'proteina', 'hierro'],
-  'kale': ['calcio', 'sulforafano', 'fibra', 'vitamina-c'],
-  'brocoli': ['sulforafano', 'fibra', 'vitamina-c'],
+  // Pescados y mariscos
+  'salmon': ['omega-3', 'proteina', 'vitamina-d', 'colina', 'selenio'],
+  'sardina': ['omega-3', 'calcio', 'proteina', 'vitamina-d', 'vitamina-b12', 'selenio', 'yodo'],
+  'trucha': ['omega-3', 'proteina', 'vitamina-d'],
+  'atun': ['omega-3', 'proteina', 'vitamina-b12', 'selenio', 'yodo'],
+  'pescado-blanco': ['proteina', 'vitamina-b12', 'yodo'],
+  'camarones': ['proteina', 'selenio', 'yodo'],
+  'tilapia': ['proteina'],
+  // Carnes
+  'carne-res': ['proteina', 'hierro', 'vitamina-b12', 'zinc'],
+  'cerdo': ['proteina', 'hierro', 'vitamina-b12', 'zinc'],
+  'cordero': ['proteina', 'hierro', 'vitamina-b12', 'zinc'],
+  'pollo': ['proteina', 'selenio', 'colina'],
+  'pavo': ['proteina', 'selenio', 'zinc'],
+  'huevo': ['proteina', 'grasa-saludable', 'vitamina-d', 'vitamina-b12', 'zinc', 'selenio', 'colina', 'yodo'],
+  // Lácteos
+  'yogur-griego': ['proteina', 'probióticos', 'calcio', 'vitamina-b12', 'yodo'],
+  'yogur-natural': ['proteina', 'probióticos', 'calcio', 'vitamina-b12', 'yodo'],
+  'kefir': ['proteina', 'probióticos', 'calcio', 'vitamina-b12'],
+  'queso': ['calcio', 'proteina', 'vitamina-b12'],
+  'queso-fresco': ['calcio', 'proteina', 'vitamina-b12'],
+  'leche': ['calcio', 'proteina', 'vitamina-b12', 'yodo'],
+  // Vegetales
+  'espinaca': ['hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
+  'acelga': ['hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
+  'kale': ['calcio', 'sulforafano', 'fibra', 'vitamina-c', 'folato'],
+  'brocoli': ['sulforafano', 'fibra', 'vitamina-c', 'folato'],
   'col': ['sulforafano', 'fibra', 'vitamina-c'],
-  'coliflor': ['sulforafano', 'fibra'],
+  'coliflor': ['sulforafano', 'fibra', 'vitamina-c'],
   'repollitos-bruselas': ['sulforafano', 'fibra', 'vitamina-c'],
-  'arandanos': ['antocianinas', 'polifenoles', 'vitamina-c'],
-  'frambuesas': ['antocianinas', 'fibra', 'polifenoles'],
-  'mora': ['antocianinas', 'polifenoles', 'vitamina-c'],
-  'fresa': ['antocianinas', 'polifenoles', 'vitamina-c'],
-  'uvas': ['polifenoles', 'antocianinas'],
-  'tomate': ['licopeno', 'vitamina-c'],
-  'sandia': ['licopeno', 'vitamina-c'],
+  'esparragos': ['fibra', 'folato', 'vitamina-c'],
+  'tomate': ['licopeno', 'vitamina-c', 'potasio'],
+  'sandia': ['licopeno', 'vitamina-c', 'potasio'],
   'pimiento': ['vitamina-c', 'polifenoles'],
   'pimiento-rojo': ['vitamina-c', 'licopeno'],
-  'naranja': ['vitamina-c', 'fibra'],
-  'limon': ['vitamina-c'],
-  'mandarina': ['vitamina-c', 'fibra'],
-  'kiwi': ['vitamina-c', 'fibra'],
-  'guayaba': ['vitamina-c', 'fibra'],
-  'papaya': ['vitamina-c', 'fibra'],
-  'mango': ['vitamina-c', 'fibra'],
-  'pina': ['vitamina-c'],
-  'maracuya': ['fibra', 'vitamina-c'],
-  'granadilla': ['fibra', 'magnesio'],
-  'yogur-griego': ['proteina', 'probióticos', 'calcio'],
-  'yogur-natural': ['proteina', 'probióticos', 'calcio'],
-  'kefir': ['proteina', 'probióticos', 'calcio'],
-  'queso': ['calcio', 'proteina'],
-  'queso-fresco': ['calcio', 'proteina'],
-  'avena': ['beta-glucanos', 'fibra'],
-  'cebada': ['beta-glucanos', 'fibra'],
+  'remolacha': ['folato', 'potasio', 'fibra'],
+  'ahuyama': ['vitamina-c', 'potasio', 'fibra'],
+  'zanahoria': ['vitamina-c', 'fibra'],
+  // Legumbres
+  'lentejas': ['hierro', 'fibra', 'proteina', 'folato', 'potasio'],
+  'lentejas-rojas': ['hierro', 'fibra', 'proteina', 'folato', 'potasio'],
+  'frijoles-negros': ['fibra', 'proteina', 'hierro', 'folato', 'magnesio'],
+  'frijoles-rojos': ['fibra', 'proteina', 'hierro', 'folato', 'magnesio'],
+  'frijoles-pintos': ['fibra', 'proteina', 'hierro', 'folato'],
+  'garbanzos': ['fibra', 'proteina', 'hierro', 'folato', 'colina', 'zinc'],
+  'arvejas': ['proteina', 'fibra', 'folato'],
+  'habas': ['proteina', 'fibra', 'folato'],
+  'soya': ['proteina', 'fibra', 'colina', 'calcio'],
+  'tofu': ['proteina', 'calcio', 'hierro'],
+  'tempeh': ['proteina', 'probióticos', 'fibra'],
+  'edamame': ['proteina', 'fibra', 'magnesio', 'folato'],
+  // Frutas
   'manzana': ['fibra', 'polifenoles'],
   'manzana-verde': ['fibra', 'polifenoles'],
   'pera': ['fibra'],
   'platano-maduro': ['potasio', 'fibra'],
   'platano-verde': ['fibra', 'potasio'],
-  'aguacate': ['grasa-saludable', 'potasio', 'fibra'],
-  'aceite-oliva': ['grasa-saludable', 'polifenoles'],
-  'almendras': ['grasa-saludable', 'magnesio', 'vitamina-e', 'proteina'],
-  'pistachos': ['grasa-saludable', 'proteina'],
-  'huevo': ['proteina', 'grasa-saludable'],
-  'pollo': ['proteina'],
-  'pavo': ['proteina'],
-  'carne-res': ['proteina', 'hierro'],
-  'cerdo': ['proteina', 'hierro'],
-  'cordero': ['proteina', 'hierro'],
-  'camarones': ['proteina'],
-  'tofu': ['proteina', 'calcio'],
-  'tempeh': ['proteina', 'probióticos'],
-  'edamame': ['proteina', 'fibra', 'magnesio'],
-  'arvejas': ['proteina', 'fibra'],
-  'habas': ['proteina', 'fibra'],
-  'soya': ['proteina', 'fibra'],
-  'quinoa': ['proteina', 'fibra', 'magnesio'],
-  'amaranto': ['proteina', 'fibra', 'magnesio'],
-  'arroz-integral': ['fibra', 'magnesio'],
-  'arroz-negro': ['antocianinas', 'fibra'],
-  'chocolate': ['polifenoles', 'magnesio'],
-  'cafe': ['polifenoles'],
-  'te-verde': ['polifenoles'],
-  'aceitunas': ['grasa-saludable', 'polifenoles'],
-  'coco': ['grasa-saludable', 'fibra'],
+  'banano': ['potasio', 'fibra'],
+  'naranja': ['vitamina-c', 'fibra', 'folato', 'potasio'],
+  'mandarina': ['vitamina-c', 'fibra'],
+  'limon': ['vitamina-c'],
+  'kiwi': ['vitamina-c', 'fibra', 'potasio'],
+  'guayaba': ['vitamina-c', 'fibra', 'potasio'],
+  'papaya': ['vitamina-c', 'fibra', 'folato'],
+  'mango': ['vitamina-c', 'fibra', 'folato'],
+  'pina': ['vitamina-c', 'fibra'],
+  'maracuya': ['fibra', 'vitamina-c', 'potasio'],
+  'granadilla': ['fibra', 'magnesio', 'potasio'],
+  'arandanos': ['antocianinas', 'polifenoles', 'vitamina-c'],
+  'frambuesas': ['antocianinas', 'fibra', 'polifenoles', 'vitamina-c'],
+  'mora': ['antocianinas', 'polifenoles', 'vitamina-c'],
+  'fresa': ['antocianinas', 'polifenoles', 'vitamina-c'],
+  'uvas': ['polifenoles', 'antocianinas'],
+  'aguacate': ['grasa-saludable', 'potasio', 'fibra', 'folato'],
+  // Frutos secos y semillas
+  'nueces': ['omega-3', 'polifenoles', 'grasa-saludable', 'selenio', 'magnesio'],
+  'almendras': ['grasa-saludable', 'magnesio', 'vitamina-e', 'proteina', 'zinc', 'calcio'],
+  'pistachos': ['grasa-saludable', 'proteina', 'potasio'],
   'mani': ['grasa-saludable', 'proteina', 'magnesio'],
   'mantequilla-mani': ['grasa-saludable', 'proteina'],
+  'chia': ['omega-3', 'fibra', 'grasa-saludable', 'calcio', 'magnesio'],
+  'linaza': ['omega-3', 'fibra', 'polifenoles'],
+  'aceite-oliva': ['grasa-saludable', 'polifenoles', 'vitamina-e'],
+  'aceitunas': ['grasa-saludable', 'polifenoles'],
+  'coco': ['grasa-saludable', 'fibra'],
+  // Cereales
+  'avena': ['beta-glucanos', 'fibra', 'magnesio', 'proteina'],
+  'cebada': ['beta-glucanos', 'fibra', 'magnesio'],
+  'quinoa': ['proteina', 'fibra', 'magnesio', 'hierro', 'folato'],
+  'amaranto': ['proteina', 'fibra', 'magnesio', 'hierro'],
+  'arroz-integral': ['fibra', 'magnesio', 'selenio'],
+  'arroz-negro': ['antocianinas', 'fibra', 'magnesio'],
+  'arroz-blanco': ['selenio'],
+  // Bebidas y otros
+  'cafe': ['polifenoles'],
+  'te-verde': ['polifenoles'],
+  'chocolate': ['polifenoles', 'magnesio', 'hierro'],
 };
 
 const TAG_RULES: Record<FoodType, BioTag[]> = {
@@ -420,7 +439,7 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
   });
 
   // 5. Diversidad bioactiva (15 pts)
-  const bioTags: BioTag[] = ['omega-3', 'polifenoles', 'antocianinas', 'sulforafano', 'licopeno', 'probióticos', 'beta-glucanos', 'vitamina-c', 'vitamina-e', 'magnesio', 'hierro', 'calcio'];
+    const bioTags: BioTag[] = ['omega-3', 'polifenoles', 'antocianinas', 'sulforafano', 'licopeno', 'probióticos', 'beta-glucanos', 'vitamina-c', 'vitamina-e', 'magnesio', 'hierro', 'calcio', 'vitamina-d', 'vitamina-b12', 'folato', 'zinc', 'selenio', 'colina', 'yodo'];
   const foundTags = new Set<BioTag>();
   for (const i of items) for (const t of i.tags) if (bioTags.includes(t)) foundTags.add(t);
   const bioScore = Math.min(15, foundTags.size * 3);
@@ -439,17 +458,342 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
 }
 
 // ─── PERFILES METABÓLICOS ───
-export type ProfileId = 'insulina' | 'higado' | 'microbiota' | 'deporte' | 'antiinflamatorio';
+export type ProfileId =
+  | 'insulina' | 'diabetes2' | 'higado' | 'colesterol' | 'hipertension'
+  | 'microbiota' | 'sii' | 'reflujo' | 'lactosa' | 'estrenimiento'
+  | 'menopausia' | 'spm' | 'embarazo' | 'tiroides' | 'hormonal-m'
+  | 'deporte' | 'perdida-grasa' | 'masa-muscular' | 'sarcopenia'
+  | 'antiinflamatorio' | 'cognitiva' | 'cardiovascular' | 'osea'
+  | 'vegano' | 'sueno' | 'ayuno';
+
+export type ProfileCategory = 'glucosa' | 'digestivo' | 'hormonal' | 'cuerpo' | 'longevidad' | 'estilo';
 
 export type Profile = {
   id: ProfileId;
+  category: ProfileCategory;
   name: string;
   emoji: string;
   description: string;
   prioritize: BioTag[];
   tips: string[];
+  caution?: string;
 };
 
+export const PROFILE_CATEGORIES: { id: ProfileCategory; label: string; emoji: string }[] = [
+  { id: 'glucosa', label: 'Glucosa y metabolismo', emoji: '🩸' },
+  { id: 'digestivo', label: 'Digestivo y microbiota', emoji: '🦠' },
+  { id: 'hormonal', label: 'Hormonal y etapas', emoji: '⚖️' },
+  { id: 'cuerpo', label: 'Cuerpo y rendimiento', emoji: '💪' },
+  { id: 'longevidad', label: 'Longevidad y bienestar', emoji: '🌿' },
+  { id: 'estilo', label: 'Estilo de vida', emoji: '🌙' },
+];
+
+export const PROFILES: Profile[] = [
+  // ─── GLUCOSA Y METABOLISMO ───
+  {
+    id: 'insulina', category: 'glucosa',
+    name: 'Resistencia a la insulina / SOP', emoji: '🩸',
+    description: 'Prioriza alimentos que mejoran la sensibilidad a la insulina y aplanan los picos de glucosa.',
+    prioritize: ['fibra', 'magnesio', 'proteina', 'grasa-saludable', 'polifenoles'],
+    tips: [
+      'Combina siempre carbohidratos con proteína, grasa saludable y fibra.',
+      'El magnesio (espinaca, almendras, semillas) es cofactor de la señalización de la insulina.',
+      'Los polifenoles (arándanos, té verde, aceite de oliva) reducen el estrés oxidativo.',
+    ],
+  },
+  {
+    id: 'diabetes2', category: 'glucosa',
+    name: 'Prediabetes / diabetes tipo 2', emoji: '🩸',
+    description: 'Prioriza alimentos que reducen la velocidad de absorción de glucosa y mejoran la sensibilidad a la insulina.',
+    prioritize: ['fibra', 'proteina', 'grasa-saludable', 'magnesio', 'polifenoles'],
+    tips: [
+      'Elige carbohidratos de bajo IG: legumbres, cereales integrales, quinoa, avena.',
+      'Evita azúcares libres y jugos; prioriza la fruta entera con cáscara.',
+      'El magnesio y el cromo (granos enteros, vegetales) apoyan la señalización de la insulina.',
+    ],
+    caution: 'Educativo. Si tienes diabetes, coordina los cambios con tu médico o educador en diabetes y no suspendas tu medicación.',
+  },
+  {
+    id: 'higado', category: 'glucosa',
+    name: 'Hígado graso', emoji: '🫁',
+    description: 'Reduce fructosa líquida y prioriza alimentos que favorecen la beta-oxidación hepática.',
+    prioritize: ['fibra', 'proteina', 'omega-3', 'polifenoles'],
+    tips: [
+      'Evita jugos y refrescos: la fructosa líquida estimula la lipogénesis hepática.',
+      'El omega-3 del pescado azul reduce la grasa hepática.',
+      'El café sin azúcar y el té verde tienen efecto hepatoprotector.',
+    ],
+  },
+  {
+    id: 'colesterol', category: 'glucosa',
+    name: 'Colesterol alto / dislipidemia', emoji: '🩸',
+    description: 'Prioriza fibra soluble, grasa monoinsaturada y omega-3 para mejorar el perfil lipídico.',
+    prioritize: ['fibra', 'grasa-saludable', 'omega-3', 'beta-glucanos', 'polifenoles'],
+    tips: [
+      'La fibra soluble (avena, legumbres, manzana) atrapa ácidos biliares y reduce el LDL.',
+      'Sustituye grasas saturadas por aceite de oliva, aguacate, frutos secos y pescado azul.',
+      'Los esteroles vegetales (frutos secos, semillas, legumbres) compiten con el colesterol por la absorción.',
+    ],
+  },
+  {
+    id: 'hipertension', category: 'glucosa',
+    name: 'Hipertensión arterial', emoji: '🩸',
+    description: 'Prioriza potasio, magnesio y polifenoles; reduce sodio y ultraprocesados.',
+    prioritize: ['potasio', 'magnesio', 'polifenoles', 'fibra', 'grasa-saludable'],
+    tips: [
+      'Apunta a 4-5 g de potasio al día: aguacate, plátano, espinaca, legumbres, tomate.',
+      'Reduce sodio: evita embutidos, conservas saladas y ultraprocesados.',
+      'El patrón DASH y la dieta mediterránea han mostrado reducción de la presión arterial.',
+    ],
+    caution: 'Educativo. Si tienes hipertensión, no suspendas tu medicación; coordina con tu médico.',
+  },
+
+  // ─── DIGESTIVO Y MICROBIOTA ───
+  {
+    id: 'microbiota', category: 'digestivo',
+    name: 'Salud intestinal / Microbiota', emoji: '🦠',
+    description: 'Prioriza fibra fermentable y probióticos para diversificar tu microbiota.',
+    prioritize: ['fibra', 'probióticos', 'beta-glucanos', 'polifenoles'],
+    tips: [
+      'Apunta a 30 vegetales distintos por semana para diversificar la microbiota.',
+      'Los probióticos (yogur, kéfir) y prebióticos (ajo, cebolla, plátano verde) trabajan juntos.',
+      'La fibra fermentable produce butirato, que mejora la salud del colon.',
+    ],
+  },
+  {
+    id: 'sii', category: 'digestivo',
+    name: 'Colon irritable (SII)', emoji: '🦠',
+    description: 'Prioriza fibra soluble, comidas regulares y alimentos bajos en FODMAP.',
+    prioritize: ['fibra', 'probióticos', 'omega-3', 'polifenoles'],
+    tips: [
+      'La fibra soluble (avena, chía, zanahoria) suele tolerarse mejor que la insoluble.',
+      'Prueba una dieta baja en FODMAP de forma temporal y reintroduce alimentos uno a uno.',
+      'Come despacio, en porciones pequeñas y con horarios regulares.',
+    ],
+    caution: 'Educativo. El SII requiere diagnóstico médico; la dieta baja en FODMAP debe supervisarse.',
+  },
+  {
+    id: 'reflujo', category: 'digestivo',
+    name: 'Reflujo / gastritis', emoji: '🔥',
+    description: 'Prioriza comidas ligeras y evita grasas saturadas, alcohol y comidas copiosas.',
+    prioritize: ['fibra', 'proteina', 'grasa-saludable', 'probióticos'],
+    tips: [
+      'Come porciones pequeñas y espera 2-3 horas antes de acostarte.',
+      'Evita alcohol, café en ayunas, picantes, fritos y ultraprocesados.',
+      'Los probióticos (yogur, kéfir) y la fibra soluble pueden mejorar la mucosa gástrica.',
+    ],
+  },
+  {
+    id: 'lactosa', category: 'digestivo',
+    name: 'Intolerancia a la lactosa', emoji: '🥛',
+    description: 'Prioriza lácteos sin lactosa, fermentados y fuentes alternativas de calcio.',
+    prioritize: ['calcio', 'proteina', 'probióticos', 'vitamina-d'],
+    tips: [
+      'Los yogures y quesos curados tienen poca lactosa y suelen tolerarse mejor.',
+      'Elige leches sin lactosa o vegetales enriquecidas en calcio.',
+      'Aporta calcio de otras fuentes: sardinas, tofu, kale, brócoli, sésamo.',
+    ],
+  },
+  {
+    id: 'estrenimiento', category: 'digestivo',
+    name: 'Estreñimiento', emoji: '🚽',
+    description: 'Prioriza fibra, hidratación y grasas saludables.',
+    prioritize: ['fibra', 'beta-glucanos', 'magnesio', 'grasa-saludable', 'potasio'],
+    tips: [
+      'Apunta a 25-35 g de fibra al día: legumbres, avena, frutas con cáscara, verduras.',
+      'Bebe 1.5-2 L de agua: la fibra sin líquido puede empeorar el estreñimiento.',
+      'El magnesio (espinaca, almendras, semillas) relaja el intestino.',
+    ],
+  },
+
+  // ─── HORMONAL Y ETAPAS DE LA VIDA ───
+  {
+    id: 'menopausia', category: 'hormonal',
+    name: 'Menopausia / perimenopausia', emoji: '⚖️',
+    description: 'Prioriza calcio, vitamina D, proteína y fitoestrógenos para hueso y metabolismo.',
+    prioritize: ['calcio', 'vitamina-d', 'proteina', 'omega-3', 'polifenoles', 'fibra'],
+    tips: [
+      'El calcio (lácteos, sardinas, kale, tofu) + vitamina D protegen el hueso.',
+      'La proteína (1-1.2 g/kg/día) previene la pérdida de masa muscular.',
+      'Los fitoestrógenos (legumbres, soya, linaza) pueden aliviar síntomas vasomotores.',
+    ],
+  },
+  {
+    id: 'spm', category: 'hormonal',
+    name: 'Síndrome premenstrual', emoji: '⚖️',
+    description: 'Prioriza magnesio, calcio, vitamina D y carbohidratos complejos.',
+    prioritize: ['magnesio', 'calcio', 'vitamina-d', 'omega-3', 'polifenoles'],
+    tips: [
+      'El magnesio (espinaca, almendras, semillas) reduce síntomas de SPM.',
+      'El calcio y la vitamina D mejoran el ánimo y la retención de líquidos.',
+      'Evita azúcar, alcohol y cafeína en exceso en la fase lútea.',
+    ],
+  },
+  {
+    id: 'embarazo', category: 'hormonal',
+    name: 'Embarazo / lactancia', emoji: '🤰',
+    description: 'Prioriza folato, hierro, calcio, omega-3 y proteína; evita alcohol y azúcares.',
+    prioritize: ['folato', 'hierro', 'calcio', 'omega-3', 'proteina', 'vitamina-d', 'yodo'],
+    tips: [
+      'El folato (espinaca, lentejas, garbanzos) previene defectos del tubo neural.',
+      'El hierro y el calcio son críticos; combínalos con vitamina C para absorber mejor.',
+      'Evita alcohol, pescado crudo, carnes crudas y quesos no pasteurizados.',
+    ],
+    caution: 'Educativo. El embarazo y la lactancia requieren seguimiento médico y suplementación específica (ácido fólico, hierro, yodo, etc.).',
+  },
+  {
+    id: 'tiroides', category: 'hormonal',
+    name: 'Salud tiroidea', emoji: '🦋',
+    description: 'Prioriza yodo, selenio y zinc; modera crucíferas crudas y soya sin fermentar.',
+    prioritize: ['yodo', 'selenio', 'zinc', 'proteina', 'vitamina-d'],
+    tips: [
+      'El yodo (sal yodada, pescado, lácteos) y el selenio (nueces, huevo, pescado) son clave.',
+      'Cocina las crucíferas (brócoli, coliflor, kale): al vapor conservan nutrientes y reducen goitrógenos.',
+      'La soya fermentada (tempeh, miso) se tolera mejor que la soya cruda.',
+    ],
+    caution: 'Educativo. Si tienes hipotiroidismo o hipertiroidismo, coordina con tu endocrino.',
+  },
+  {
+    id: 'hormonal-m', category: 'hormonal',
+    name: 'Salud hormonal masculina', emoji: '🧔',
+    description: 'Prioriza zinc, magnesio, vitamina D, omega-3 y antioxidantes.',
+    prioritize: ['zinc', 'magnesio', 'vitamina-d', 'omega-3', 'polifenoles', 'proteina'],
+    tips: [
+      'El zinc (carne, huevo, garbanzos, almendras) es clave para la testosterona.',
+      'La vitamina D y el magnesio apoyan la función hormonal.',
+      'Los antioxidantes (tomate, arándanos, aceite de oliva) protegen la fertilidad.',
+    ],
+  },
+
+  // ─── CUERPO Y RENDIMIENTO ───
+  {
+    id: 'deporte', category: 'cuerpo',
+    name: 'Rendimiento deportivo', emoji: '🏃',
+    description: 'Combina carbohidratos inteligentes con proteína y electrolitos según el momento del entrenamiento.',
+    prioritize: ['proteina', 'potasio', 'magnesio', 'fibra', 'grasa-saludable'],
+    tips: [
+      'Antes de entrenar: carbohidrato + algo de proteína; después: proteína + carbohidrato.',
+      'El potasio (plátano, aguacate) y el magnesio ayudan a la recuperación muscular.',
+      'La hidratación con electrolitos es clave en sesiones largas.',
+    ],
+  },
+  {
+    id: 'perdida-grasa', category: 'cuerpo',
+    name: 'Pérdida de grasa', emoji: '🔥',
+    description: 'Prioriza proteína, fibra y grasas saludables; controla la densidad calórica.',
+    prioritize: ['proteina', 'fibra', 'grasa-saludable', 'polifenoles'],
+    tips: [
+      'Apunta a 1.6-2.2 g/kg de proteína al día para preservar músculo.',
+      'La fibra y la proteína aumentan la saciedad: verduras, legumbres, frutas con cáscara.',
+      'El déficit moderado (300-500 kcal) es más sostenible que el agresivo.',
+    ],
+  },
+  {
+    id: 'masa-muscular', category: 'cuerpo',
+    name: 'Ganancia de masa muscular', emoji: '💪',
+    description: 'Prioriza proteína, carbohidratos inteligentes y grasas saludables.',
+    prioritize: ['proteina', 'potasio', 'magnesio', 'grasa-saludable', 'vitamina-d'],
+    tips: [
+      'Distribuye 20-40 g de proteína en cada comida (4-5 tomas).',
+      'Combina carbohidratos con proteína después de entrenar.',
+      'El magnesio y el potasio (plátano, aguacate, legumbres) apoyan la recuperación.',
+    ],
+  },
+  {
+    id: 'sarcopenia', category: 'cuerpo',
+    name: 'Adulto mayor / sarcopenia', emoji: '👴',
+    description: 'Prioriza proteína de calidad, vitamina D y calcio.',
+    prioritize: ['proteina', 'vitamina-d', 'calcio', 'omega-3', 'magnesio'],
+    tips: [
+      'Apunta a 1-1.2 g/kg de proteína al día, repartida en 3-4 comidas.',
+      'La vitamina D (pescado, huevo, sol) y el calcio protegen hueso y músculo.',
+      'El entrenamiento de fuerza es el mejor estímulo para preservar masa muscular.',
+    ],
+  },
+
+  // ─── LONGEVIDAD Y BIENESTAR ───
+  {
+    id: 'antiinflamatorio', category: 'longevidad',
+    name: 'Antiinflamatorio / Longevidad', emoji: '🌿',
+    description: 'Prioriza omega-3, polifenoles y antioxidantes para reducir la inflamación crónica.',
+    prioritize: ['omega-3', 'polifenoles', 'antocianinas', 'vitamina-c', 'vitamina-e', 'sulforafano'],
+    tips: [
+      'El omega-3 (salmón, sardina, nueces, chía) reduce marcadores inflamatorios.',
+      'Los polifenoles del aceite de oliva virgen extra y las frutas del bosque son potentes antiinflamatorios.',
+      'El sulforafano del brócoli activa la vía Nrf2 y reduce el estrés oxidativo.',
+    ],
+  },
+  {
+    id: 'cognitiva', category: 'longevidad',
+    name: 'Salud cognitiva / cerebral', emoji: '🧠',
+    description: 'Prioriza omega-3, polifenoles, colina y antioxidantes.',
+    prioritize: ['omega-3', 'polifenoles', 'antocianinas', 'colina', 'vitamina-e'],
+    tips: [
+      'El omega-3 DHA (salmón, sardina, nueces, chía) es clave para el cerebro.',
+      'Los polifenoles (arándanos, té verde, aceite de oliva) reducen el estrés oxidativo neuronal.',
+      'La colina (huevo, soya, garbanzos) es precursora de acetilcolina.',
+    ],
+  },
+  {
+    id: 'cardiovascular', category: 'longevidad',
+    name: 'Salud cardiovascular', emoji: '❤️',
+    description: 'Prioriza omega-3, fibra soluble, potasio y polifenoles; reduce sodio y grasas trans.',
+    prioritize: ['omega-3', 'fibra', 'potasio', 'polifenoles', 'grasa-saludable', 'beta-glucanos'],
+    tips: [
+      'El omega-3 y la fibra soluble reducen triglicéridos y LDL.',
+      'El potasio (aguacate, plátano, espinaca) y el magnesio ayudan a controlar la presión.',
+      'Evita grasas trans y ultraprocesados; prioriza aceite de oliva y pescado azul.',
+    ],
+  },
+  {
+    id: 'osea', category: 'longevidad',
+    name: 'Salud ósea / osteoporosis', emoji: '🦴',
+    description: 'Prioriza calcio, vitamina D, magnesio y proteína.',
+    prioritize: ['calcio', 'vitamina-d', 'magnesio', 'proteina', 'vitamina-c'],
+    tips: [
+      'El calcio (lácteos, sardinas, kale, tofu, sésamo) + vitamina D protegen el hueso.',
+      'La vitamina K (verduras de hoja verde) y el magnesio apoyan la mineralización.',
+      'La proteína y el entrenamiento de fuerza preservan masa ósea.',
+    ],
+  },
+
+  // ─── ESTILO DE VIDA ───
+  {
+    id: 'vegano', category: 'estilo',
+    name: 'Vegano / vegetariano', emoji: '🌱',
+    description: 'Prioriza proteína vegetal completa, hierro, B12, calcio y omega-3.',
+    prioritize: ['proteina', 'hierro', 'calcio', 'vitamina-b12', 'omega-3', 'zinc', 'folato'],
+    tips: [
+      'Combina leguminosas + cereales para proteína completa; la soya y quinoa son completas.',
+      'El hierro vegetal se absorbe mejor con vitamina C; evita té en la misma comida.',
+      'Suplementa B12 y considera omega-3 de algas y vitamina D.',
+    ],
+    caution: 'Educativo. La dieta vegana requiere planificación y suplementación (B12, omega-3, vitamina D, yodo).',
+  },
+  {
+    id: 'sueno', category: 'estilo',
+    name: 'Estrés y sueño', emoji: '🌙',
+    description: 'Prioriza magnesio, triptófano, carbohidratos complejos y evita cafeína tarde.',
+    prioritize: ['magnesio', 'proteina', 'fibra', 'potasio', 'polifenoles'],
+    tips: [
+      'El magnesio (espinaca, almendras, semillas) y el triptófano (huevo, lácteos, avena) favorecen el sueño.',
+      'Evita cafeína después de las 14:00 y alcohol antes de dormir.',
+      'Cenas ligeras con proteína + verdura + carbohidrato complejo.',
+    ],
+  },
+  {
+    id: 'ayuno', category: 'estilo',
+    name: 'Ayuno intermitente / low carb', emoji: '⏳',
+    description: 'Prioriza proteína, grasas saludables y electrolitos; adapta la ventana de comida.',
+    prioritize: ['proteina', 'grasa-saludable', 'fibra', 'potasio', 'magnesio'],
+    tips: [
+      'Rompe el ayuno con proteína + grasa saludable, no con azúcares.',
+      'Asegura electrolitos (sodio, potasio, magnesio) si haces ayunos largos.',
+      'El café y el té sin azúcar no rompen el ayuno.',
+    ],
+    caution: 'Educativo. No recomendado en embarazo, lactancia, diabetes tipo 1 o trastornos alimentarios.',
+  },
+];
 export const PROFILES: Profile[] = [
   {
     id: 'insulina',
@@ -517,7 +861,8 @@ export const PROFILES: Profile[] = [
 export const ALL_TAGS: BioTag[] = [
   'proteina', 'fibra', 'grasa-saludable', 'omega-3', 'vitamina-c',
   'hierro', 'magnesio', 'polifenoles', 'probióticos', 'sulforafano',
-  'beta-glucanos', 'antocianinas', 'licopeno', 'calcio', 'vitamina-e', 'potasio',
+  'beta-glucanos', 'antocianinas', 'licopeno', 'calcio', 'vitamina-e',
+  'potasio', 'vitamina-d', 'vitamina-b12', 'folato', 'zinc', 'selenio', 'colina', 'yodo',
 ];
 
 export const TAG_LABELS: Record<BioTag, string> = {
@@ -538,4 +883,11 @@ export const TAG_LABELS: Record<BioTag, string> = {
   'vitamina-e': 'Vitamina E',
   'potasio': 'Potasio',
   'azucar-libre': 'Azúcar libre',
+  'vitamina-d': 'Vitamina D',
+  'vitamina-b12': 'Vitamina B12',
+  'folato': 'Folato',
+  'zinc': 'Zinc',
+  'selenio': 'Selenio',
+  'colina': 'Colina',
+  'yodo': 'Yodo',
 };
