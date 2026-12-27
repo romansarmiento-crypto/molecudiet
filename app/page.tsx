@@ -28,7 +28,10 @@ const FOODS: Food[] = [
   { id:'pasta', name:'Pasta (al dente)', emoji:'🍝', category:'Carbohidrato', semaforo:'amarillo', companion:'Proteína + grasa saludable', companionExamples:['Pollo','Salmón','Aceite de oliva','Pesto'], explanation:'La pasta al dente tiene menor IG que la sobrecocida. Con proteína y grasa, el pico glucémico se modera.', molecularTip:'El almidón retrógrado (al dente) resiste la amilasa. La grasa y la proteína frenan el vaciamiento gástrico.' },
   { id:'papa', name:'Papa', emoji:'🥔', category:'Carbohidrato', semaforo:'amarillo', companion:'Proteína + grasa + fibra', companionExamples:['Huevo','Aceite de oliva','Ensalada','Yogur griego'], explanation:'La papa tiene IG alto cuando está cocida y caliente. Enfriada desarrolla almidón resistente. Acompáñala con proteína y grasa.', molecularTip:'El almidón resistente se fermenta en el colon produciendo butirato, que mejora la sensibilidad a la insulina.' },
   { id:'avena', name:'Avena', emoji:'🥣', category:'Carbohidrato complejo', semaforo:'verde', companion:'Proteína + grasa + antioxidantes', companionExamples:['Yogur griego','Almendras','Arándanos','Chía'], explanation:'La avena es rica en beta-glucanos, fibra soluble que forma un gel y ralentiza la absorción de glucosa.', molecularTip:'Los beta-glucanos aumentan la viscosidad intestinal, retrasan la absorción y mejoran la respuesta de GLP-1.' },
-  { id:'platano', name:'Plátano maduro', emoji:'🍌', category:'Fruta', semaforo:'amarillo', companion:'Proteína + grasa', companionExamples:['Mantequilla de maní','Almendras','Yogur griego','Nueces'], explanation:'El plátano maduro tiene más azúcares libres. Combínalo con proteína o grasa para moderar el pico.', molecularTip:'La grasa y la proteína ralentizan el vaciamiento gástrico y reducen la velocidad de absorción de fructosa y glucosa.' },
+  { id:'platano-maduro', name:'Plátano maduro', emoji:'🍌', category:'Fruta', semaforo:'amarillo', companion:'Proteína + grasa', companionExamples:['Mantequilla de maní','Almendras','Yogur griego','Nueces'], explanation:'El plátano maduro tiene más azúcares libres. Combínalo con proteína o grasa para moderar el pico.', molecularTip:'La grasa y la proteína ralentizan el vaciamiento gástrico y reducen la velocidad de absorción de fructosa y glucosa.' },
+  { id:'platano-verde', name:'Plátano verde', emoji:'🍌', category:'Carbohidrato / almidón resistente', semaforo:'amarillo', companion:'Proteína + grasa saludable + fibra', companionExamples:['Huevo','Aguacate','Frijoles','Carne magra'], explanation:'El plátano verde es rico en almidón resistente, que se comporta como fibra y produce menor pico glucémico que el maduro. Hervido y enfriado conserva más almidón resistente que frito o en puré caliente.', molecularTip:'El almidón resistente se fermenta en el colon y produce butirato, mejorando la sensibilidad a la insulina.' },
+  { id:'yuca', name:'Yuca', emoji:'🥔', category:'Tubérculo / almidón', semaforo:'amarillo', companion:'Proteína + grasa saludable + fibra', companionExamples:['Huevo','Carne magra','Aguacate','Ensalada'], explanation:'La yuca es un tubérculo rico en almidón con IG moderado-alto cuando se cocina caliente. Acompáñala con proteína, grasa y fibra, y si la enfrías desarrolla algo de almidón resistente.', molecularTip:'El almidón resistente que se forma al enfriar la yuca se fermenta en el colon y modera la respuesta glucémica.' },
+  { id:'ahuyama', name:'Ahuyama / Calabaza', emoji:'🎃', category:'Verdura / Carbohidrato suave', semaforo:'amarillo', companion:'Proteína + grasa saludable', companionExamples:['Huevo','Queso','Aceite de oliva','Almendras'], explanation:'La ahuyama o calabaza tiene carbohidratos suaves y fibra; su IG es moderado. Combínala con proteína y grasa para aplanar la curva.', molecularTip:'Sus carotenoides son liposolubles: la grasa mejora su absorción y enlentece el vaciamiento gástrico.' },
   { id:'manzana', name:'Manzana', emoji:'🍎', category:'Fruta', semaforo:'verde', companion:'Grasa saludable + proteína', companionExamples:['Almendras','Mantequilla de maní','Yogur griego','Nueces'], explanation:'La manzana con cáscara aporta pectina, fibra soluble que modera la glucosa. Acompáñala con grasa o proteína.', molecularTip:'La pectina forma un gel que enlentece la absorción. Los polifenoles de la cáscara inhiben la alfa-glucosidasa.' },
   { id:'remolacha', name:'Remolacha', emoji:'🫜', category:'Verdura', semaforo:'amarillo', companion:'Proteína + grasa saludable + hoja verde', companionExamples:['Huevo','Aceite de oliva','Nueces','Espinaca'], explanation:'La remolacha cocida tiene un índice glucémico moderado por sus azúcares naturales. Con proteína, grasa y fibra su impacto glucémico se suaviza.', molecularTip:'Sus nitratos vegetales mejoran la función endotelial; la fibra y la grasa moderan la velocidad de absorción de sus azúcares.' },
   { id:'frijoles', name:'Frijoles negros', emoji:'🫘', category:'Leguminosa', semaforo:'verde', companion:'Grasa saludable + vitamina C', companionExamples:['Aguacate','Aceite de oliva','Limón','Pimiento'], explanation:'Las leguminosas tienen IG bajo y alto contenido de fibra y proteína vegetal. Son un carbohidrato inteligente.', molecularTip:'La fibra fermentable produce ácidos grasos de cadena corta que mejoran la sensibilidad a la insulina.' },
@@ -108,7 +111,11 @@ export default function MolecuDiet() {
   const filtered = useMemo(() => {
     const q = normalize(query);
     if (!q) return [];
-    return FOODS.filter((f) => normalize(f.name).includes(q) || normalize(f.category).includes(q)).slice(0, 6);
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return FOODS.filter((f) => {
+      const hay = normalize(`${f.name} ${f.category}`);
+      return tokens.every((t) => hay.includes(t));
+    }).slice(0, 6);
   }, [query]);
 
   const suggestionsList = useMemo(() => {
@@ -138,7 +145,7 @@ export default function MolecuDiet() {
     setSelected(null);
     setAiLoading(true);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 55000);
+    const timer = setTimeout(() => controller.abort(), 20000);
 
     try {
       const res = await fetch('/api/suggest', {
@@ -219,7 +226,7 @@ export default function MolecuDiet() {
                   else searchWithAI(query);
                 }
               }}
-              placeholder="Ej. Remolacha, plátano, arroz, kale..."
+              placeholder="Ej. Plátano verde, remolacha, arroz, kale..."
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition"
             />
             {showSuggestions && (
@@ -276,7 +283,7 @@ export default function MolecuDiet() {
           {aiLoading && (
             <div className="mt-6 max-w-xl bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex items-center gap-3">
               <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-              <p className="text-sm text-slate-600">Analizando con IA molecular... (puede tardar unos segundos)</p>
+              <p className="text-sm text-slate-600">Analizando con IA molecular... (máx. ~15 seg)</p>
             </div>
           )}
 
