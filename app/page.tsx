@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useRef, type ReactNode } from 'react';
+import { useState, useMemo, useRef, useEffect, type ReactNode } from 'react';
 import { FOODS, SEMAFORO_DATA, BREAKFASTS, LUNCHES, DINNERS, type Food, type Semaforo, type Meal } from './foods';
 import {
   getMolecular, plateBalance, getBestTime, computePlateScore,
@@ -182,7 +182,8 @@ export default function MolecuDiet() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
-  const aiCache = useRef<Map<string, Food>>(new Map());
+    const aiCache = useRef<Map<string, Food>>(new Map());
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
   const [profile, setProfile] = useState<ProfileId | null>(null);
   const [tagFilter, setTagFilter] = useState<BioTag | null>(null);
 
@@ -195,13 +196,23 @@ export default function MolecuDiet() {
   const [menuSource, setMenuSource] = useState<string[] | null>(null);
   const [includeRecipes, setIncludeRecipes] = useState(false);
 
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
   const filtered = useMemo(() => {
     const q = normalize(query);
     let base = FOODS;
     if (tagFilter) {
       base = FOODS.filter((f) => getMolecular(f.id, f.semaforo).tags.includes(tagFilter));
     }
-    if (!q) return tagFilter ? base.slice(0, 12) : [];
+    if (!q) return tagFilter ? base.slice(0, 24) : [];
     const tokens = q.split(/\s+/).filter(Boolean);
     return base.filter((f) => {
       const hay = normalize(`${f.name} ${f.category}`);
@@ -214,7 +225,7 @@ export default function MolecuDiet() {
     return FOODS.slice(0, 8);
   }, [query, filtered, tagFilter]);
 
-  const listVisible = showSuggestions || Boolean(tagFilter);
+  const listVisible = showSuggestions;
 
   const addToPlate = (food: Food) => {
     setPlate((prev) => {
@@ -446,7 +457,7 @@ export default function MolecuDiet() {
             {/* BUSCADOR + BIOACTIVOS */}
             <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
               <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Añadir alimento</label>
-              <div className="relative mt-2 max-w-xl">
+              <div className="relative mt-2 max-w-xl" ref={searchWrapRef}>
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><IconSearch /></span>
                 <input type="text" aria-label="Buscar alimento" value={query}
                   onChange={(e) => { setQuery(e.target.value); setShowSuggestions(true); setAiError(null); }}
@@ -488,7 +499,7 @@ export default function MolecuDiet() {
                     return (
                       <button
                         key={tag}
-                        onClick={() => { const next = active ? null : tag; setTagFilter(next); if (next) { setShowSuggestions(true); setQuery(''); } }}
+                        onClick={() => { const next = active ? null : tag; setTagFilter(next); setShowSuggestions(false); if (next) setQuery(''); }}
                         className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
                           active ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-300' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'
                         }`}
@@ -499,9 +510,42 @@ export default function MolecuDiet() {
                   })}
                 </div>
                 {tagFilter && (
-                  <button onClick={() => { setTagFilter(null); setShowSuggestions(false); }} className="mt-2 text-xs font-medium text-emerald-700 underline">
-                    Quitar filtro de bioactivo
-                  </button>
+                  <>
+                    <button onClick={() => { setTagFilter(null); setShowSuggestions(false); }} className="mt-2 text-xs font-medium text-emerald-700 underline">
+                      Quitar filtro de bioactivo
+                    </button>
+                    {!query.trim() && (
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          Alimentos con {TAG_LABELS[tagFilter]} ({filtered.length})
+                        </p>
+                        {filtered.length === 0 ? (
+                          <p className="mt-2 text-xs text-slate-500">No hay alimentos locales con ese bioactivo.</p>
+                        ) : (
+                          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                            {filtered.map((food) => {
+                              const already = plate.some((p) => p.foodId === food.id);
+                              const disabled = already || plate.length >= 4;
+                              return (
+                                <li key={food.id}>
+                                  <button
+                                    onClick={() => addToPlate(food)}
+                                    disabled={disabled}
+                                    className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
+                                  >
+                                    <span className="text-base">{food.emoji}</span>
+                                    <span className="flex-1 font-medium text-slate-800">{food.name}</span>
+                                    <span className={`h-2 w-2 rounded-full ${semaforoStyles[food.semaforo].dot}`} />
+                                    <span className="text-emerald-600">{already ? '✓' : '+'}</span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
