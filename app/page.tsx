@@ -351,9 +351,18 @@ export default function MolecuDiet() {
                     <p className="mt-1 text-xs leading-relaxed text-blue-800">{selected.molecularTip}</p>
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm md:col-span-2">
+                  <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm md:col-span-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Curva de glucosa estimada</p>
                   <h4 className="mt-1 text-sm font-semibold text-slate-900">Impacto según la combinación</h4>
+                  <p className="mt-2 max-w-3xl text-xs leading-relaxed text-slate-500">
+                    Simulación educativa de cómo sube la glucosa en sangre después de comer. La{' '}
+                    <span className="font-medium text-slate-700">línea discontinua</span> marca el nivel de referencia alto; la{' '}
+                    <span className="font-medium" style={{ color: selected.semaforo === 'rojo' ? '#ef4444' : '#f59e0b' }}>
+                      curva de color
+                    </span>{' '}
+                    muestra el pico sin acompañante molecular y la{' '}
+                    <span className="font-medium text-emerald-600">curva verde</span> muestra el efecto al combinar el alimento con proteína, grasa saludable o fibra (pico más bajo y curva más plana). El color del pico coincide con el semáforo del alimento.
+                  </p>
                   <div className="mt-4"><GlucoseChart semaforo={selected.semaforo} /></div>
                 </div>
               </div>
