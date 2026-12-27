@@ -6,6 +6,10 @@ import {
   PROFILES, ALL_TAGS, TAG_LABELS,
   type BioTag, type ProfileId, type PlateScore,
 } from './molecular';
+import {
+  loadSavedPlates, persistSavedPlates, makeId, shoppingGroup, SHOPPING_ORDER,
+  type SavedPlate,
+} from './storage';
 
 const normalize = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -44,6 +48,9 @@ function IconSparkles({ className = 'h-4 w-4' }: { className?: string }) {
 }
 function IconRobot({ className = 'h-4 w-4' }: { className?: string }) {
   return (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="8" width="16" height="11" rx="3" /><path d="M12 4v4" /><circle cx="9" cy="13.5" r="1" fill="currentColor" stroke="none" /><circle cx="15" cy="13.5" r="1" fill="currentColor" stroke="none" /><path d="M9 17h6" /></svg>);
+}
+function IconCart({ className = 'h-4 w-4' }: { className?: string }) {
+  return (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="9" cy="21" r="1" /><circle cx="20" cy="21" r="1" /><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" /></svg>);
 }
 
 function GlucoseChart({ semaforo }: { semaforo: Semaforo }) {
@@ -159,7 +166,6 @@ function plateBestTime(plate: PlateItem[]): { info: ReturnType<typeof getBestTim
   return { info: getBestTime(highest.mol.type, highest.mol.gi, highest.food.semaforo), governing: highest.food.name };
 }
 
-// Índice de pico estimado (0-100) para comparaciones A/B
 function estimatePeak(plate: PlateItem[]): number {
   let totalGL = 0;
   let maxGI = 0;
@@ -226,7 +232,7 @@ function MealCard({ label, labelColor, data, showRecipe }: { label: string; labe
 }
 
 export default function MolecuDiet() {
-  const [tab, setTab] = useState<'calc' | 'menu'>('calc');
+  const [tab, setTab] = useState<'calc' | 'menu' | 'compras'>('calc');
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -236,13 +242,11 @@ export default function MolecuDiet() {
   const [profile, setProfile] = useState<ProfileId | null>(null);
   const [tagFilter, setTagFilter] = useState<BioTag | null>(null);
 
-  // Plate A/B state
   const [plateA, setPlateA] = useState<PlateItem[]>([]);
   const [plateB, setPlateB] = useState<PlateItem[]>([]);
   const [compareMode, setCompareMode] = useState(false);
   const [editing, setEditing] = useState<'A' | 'B'>('A');
 
-  // Menu state
   const [menu, setMenu] = useState<{ breakfast: Meal; lunch: Meal; dinner: Meal } | null>(null);
   const [menuMode, setMenuMode] = useState<'auto' | 'custom'>('auto');
   const [ingredientInput, setIngredientInput] = useState('');
@@ -252,8 +256,18 @@ export default function MolecuDiet() {
   const [menuSource, setMenuSource] = useState<string[] | null>(null);
   const [includeRecipes, setIncludeRecipes] = useState(false);
 
-  // activePlate = the one currently being edited/viewed
+  // Favorites & shopping
+  const [savedPlates, setSavedPlates] = useState<SavedPlate[]>([]);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [shoppingSource, setShoppingSource] = useState<string>('');
+  const [copied, setCopied] = useState(false);
+
   const activePlate = compareMode ? (editing === 'A' ? plateA : plateB) : plateA;
+
+  useEffect(() => {
+    setSavedPlates(loadSavedPlates());
+  }, []);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -286,7 +300,6 @@ export default function MolecuDiet() {
 
   const listVisible = showSuggestions;
 
-  // ─── Plate operations on active plate ───
   const applyToActive = (updater: (prev: PlateItem[]) => PlateItem[]) => {
     if (compareMode && editing === 'B') setPlateB(updater);
     else setPlateA(updater);
@@ -317,20 +330,41 @@ export default function MolecuDiet() {
     applyToActive(() => items);
   };
 
-  // ─── A/B compare controls ───
   const startCompare = () => {
     setPlateB(plateA.map((p) => ({ ...p })));
     setEditing('B');
     setCompareMode(true);
   };
-  const exitCompare = () => {
+  const exitCompare = () => { setCompareMode(false); setEditing('A'); };
+  const applyB = () => { setPlateA(plateB.map((p) => ({ ...p }))); setCompareMode(false); setEditing('A'); };
+
+  // Favorites handlers
+  const handleSavePlate = () => {
+    if (plateA.length === 0) return;
+    const name = saveName.trim() || `Plato ${new Date().toLocaleDateString()}`;
+    const newSaved: SavedPlate = {
+      id: makeId(),
+      name,
+      items: plateA.map((p) => ({ foodId: p.foodId, portion: p.portion })),
+      savedAt: Date.now(),
+    };
+    const next = [newSaved, ...savedPlates].slice(0, 30);
+    setSavedPlates(next);
+    persistSavedPlates(next);
+    setSaveName('');
+    setSaveOpen(false);
+  };
+
+  const handleLoadPlate = (saved: SavedPlate) => {
+    setPlateA(saved.items.map((it) => ({ ...it })));
     setCompareMode(false);
     setEditing('A');
   };
-  const applyB = () => {
-    setPlateA(plateB.map((p) => ({ ...p })));
-    setCompareMode(false);
-    setEditing('A');
+
+  const handleDeletePlate = (id: string) => {
+    const next = savedPlates.filter((p) => p.id !== id);
+    setSavedPlates(next);
+    persistSavedPlates(next);
   };
 
   const searchWithAI = async (term: string) => {
@@ -357,7 +391,6 @@ export default function MolecuDiet() {
     } finally { clearTimeout(timer); setAiLoading(false); }
   };
 
-  // ─── Derived data for active plate ───
   const plate = activePlate;
   const plateFoods = plate.map((p) => FOODS.find((f) => f.id === p.foodId)).filter((f): f is Food => Boolean(f));
   const plateTypes = plateFoods.map((f) => getMolecular(f.id, f.semaforo).type);
@@ -393,7 +426,6 @@ export default function MolecuDiet() {
     .map((f) => ({ food: f.name, text: getMolecular(f.id, f.semaforo).hack }))
     .filter((x): x is { food: string; text: string } => Boolean(x.text));
 
-  // ─── Compare derived ───
   const peakA = estimatePeak(plateA);
   const peakB = estimatePeak(plateB);
   const delta = peakA - peakB;
@@ -404,7 +436,66 @@ export default function MolecuDiet() {
     ? `El plato B aumenta el índice de pico estimado un ${pct}% (de ${peakA} a ${peakB}).`
     : `Ambos platos tienen un índice de pico similar (${peakA}).`;
 
-  // ─── Menu helpers ───
+  // ─── Shopping sources & list ───
+  const shoppingSources = useMemo(() => {
+    const sources: { id: string; label: string; items: PlateItem[] }[] = [];
+    if (plateA.length > 0) {
+      sources.push({ id: '__current__', label: `Plato actual (${plateA.length} alimentos)`, items: plateA });
+    }
+    for (const sp of savedPlates) {
+      sources.push({ id: sp.id, label: `⭐ ${sp.name} (${sp.items.length})`, items: sp.items });
+    }
+    return sources;
+  }, [plateA, savedPlates]);
+
+  useEffect(() => {
+    if (shoppingSources.length === 0) return;
+    if (!shoppingSources.some((s) => s.id === shoppingSource)) {
+      setShoppingSource(shoppingSources[0].id);
+    }
+  }, [shoppingSources, shoppingSource]);
+
+  const shoppingList = useMemo(() => {
+    const source = shoppingSources.find((s) => s.id === shoppingSource) || shoppingSources[0];
+    if (!source) return [];
+    const groups = new Map<string, { food: Food; portion: number }[]>();
+    for (const item of source.items) {
+      const food = FOODS.find((f) => f.id === item.foodId);
+      if (!food) continue;
+      const mol = getMolecular(food.id, food.semaforo);
+      const g = shoppingGroup(food.category, mol.type);
+      const arr = groups.get(g) || [];
+      arr.push({ food, portion: item.portion });
+      groups.set(g, arr);
+    }
+    const result: { group: string; items: { food: Food; portion: number }[] }[] = [];
+    for (const g of SHOPPING_ORDER) {
+      if (groups.has(g)) result.push({ group: g, items: groups.get(g)! });
+    }
+    for (const [g, items] of groups.entries()) {
+      if (!SHOPPING_ORDER.includes(g)) result.push({ group: g, items });
+    }
+    return result;
+  }, [shoppingSources, shoppingSource]);
+
+  const shoppingText = useMemo(() => {
+    const lines: string[] = ['Lista de compras · MolecuDiet', ''];
+    for (const g of shoppingList) {
+      lines.push(`— ${g.group} —`);
+      for (const it of g.items) lines.push(`☐ ${it.food.name} (${it.portion} g)`);
+      lines.push('');
+    }
+    return lines.join('\n');
+  }, [shoppingList]);
+
+  const copyShoppingList = async () => {
+    try {
+      await navigator.clipboard.writeText(shoppingText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
   const addIngredient = (raw: string) => {
     const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
     if (parts.length === 0) return;
@@ -467,9 +558,10 @@ export default function MolecuDiet() {
             <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Prototipo educativo</span>
           </div>
           <div className="pb-3">
-            <nav className="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:inline-grid sm:w-auto">
+            <nav className="grid w-full grid-cols-3 gap-1 rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:inline-grid sm:w-auto">
               <TabBtn active={tab === 'calc'} onClick={() => setTab('calc')} icon={<IconFlask />} label="Calculadora" />
               <TabBtn active={tab === 'menu'} onClick={() => setTab('menu')} icon={<IconPlate />} label="Menú" />
+              <TabBtn active={tab === 'compras'} onClick={() => setTab('compras')} icon={<IconCart />} label="Compras" />
             </nav>
           </div>
         </div>
@@ -481,7 +573,7 @@ export default function MolecuDiet() {
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-600">Calculadora</p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Constructor de plato molecular</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Añade hasta 4 alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio, puntuación, crononutrición y curva de glucosa. Con <span className="font-medium text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Añade hasta 4 alimentos y ajusta las porciones. Guarda tus platos favoritos para reutilizarlos o generar una lista de compras.</p>
             </div>
 
             {/* PERFIL METABÓLICO */}
@@ -616,7 +708,7 @@ export default function MolecuDiet() {
               </div>
             </div>
 
-            {/* PLATO MOLECULAR + COMPARAR */}
+            {/* PLATO MOLECULAR */}
             <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -637,6 +729,7 @@ export default function MolecuDiet() {
                   ) : (
                     <>
                       {plate.length > 0 && (<button onClick={clearActive} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Vaciar</button>)}
+                      {plate.length > 0 && !saveOpen && (<button onClick={() => setSaveOpen(true)} className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">💾 Guardar</button>)}
                       <button onClick={startCompare} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">
                         🔀 Comparar A/B
                       </button>
@@ -644,6 +737,22 @@ export default function MolecuDiet() {
                   )}
                 </div>
               </div>
+
+              {saveOpen && plate.length > 0 && !compareMode && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                  <input
+                    type="text"
+                    value={saveName}
+                    onChange={(e) => setSaveName(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleSavePlate(); }}
+                    placeholder="Nombre del plato (ej. Cena ligera)"
+                    className="min-w-[200px] flex-1 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400"
+                    autoFocus
+                  />
+                  <button onClick={handleSavePlate} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Guardar</button>
+                  <button onClick={() => { setSaveOpen(false); setSaveName(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
+                </div>
+              )}
 
               {plate.length === 0 ? (
                 <div className="mt-4 space-y-4">
@@ -705,6 +814,26 @@ export default function MolecuDiet() {
               )}
             </div>
 
+            {/* PLATOS GUARDADOS */}
+            {savedPlates.length > 0 && !compareMode && (
+              <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Mis platos guardados ({savedPlates.length})</p>
+                <ul className="mt-3 space-y-2">
+                  {savedPlates.map((sp) => (
+                    <li key={sp.id} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 p-2.5">
+                      <span className="text-lg">⭐</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-slate-800">{sp.name}</p>
+                        <p className="text-[11px] text-slate-500">{sp.items.length} alimentos · {new Date(sp.savedAt).toLocaleDateString()}</p>
+                      </div>
+                      <button onClick={() => handleLoadPlate(sp)} className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Cargar</button>
+                      <button onClick={() => handleDeletePlate(sp.id)} aria-label={`Eliminar ${sp.name}`} className="shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-50">×</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {aiError && (
               <div className="flex max-w-2xl flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center">
                 <span className="flex-1">{aiError}</span>
@@ -719,7 +848,7 @@ export default function MolecuDiet() {
               </div>
             )}
 
-            {/* ═══════════ COMPARACIÓN A/B ═══════════ */}
+            {/* COMPARACIÓN A/B */}
             {compareMode && (
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-slate-900">Comparación A vs B</h3>
@@ -761,14 +890,14 @@ export default function MolecuDiet() {
                     </p>
                     <div className="mt-4"><GlucoseCompareChart peakA={peakA} peakB={peakB} /></div>
                     <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
-                      El índice de pico (0–100) es una estimación educativa basada en la carga glucémica del plato y en los amortiguadores presentes (proteína, grasa saludable y fibra). No representa valores clínicos de glucemia.
+                      El índice de pico (0–100) es una estimación educativa basada en la carga glucémica del plato y en los amortiguadores presentes. No representa valores clínicos.
                     </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* ═══════════ ANÁLISIS DEL PLATO (solo en modo normal) ═══════════ */}
+            {/* ANÁLISIS DEL PLATO */}
             {!compareMode && plate.length > 0 && (
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-slate-900">Análisis del plato</h3>
@@ -1057,6 +1186,73 @@ export default function MolecuDiet() {
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
                 {menuMode === 'auto' ? 'Pulsa el botón para generar una propuesta diaria.' : 'Agrega tus alimentos arriba y pulsa el botón para generar un menú molecular.'}
               </div>
+            )}
+          </section>
+        )}
+
+        {tab === 'compras' && (
+          <section className="space-y-6">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-600">Compras</p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Lista de compras molecular</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Elige una fuente (tu plato actual o un plato guardado) y obtén una lista agrupada por secciones del supermercado.</p>
+            </div>
+
+            {shoppingSources.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
+                Aún no hay fuentes disponibles. Ve a la pestaña <span className="font-medium text-slate-700">Calculadora</span>, arma un plato y guárdalo con 💾 Guardar. También puedes simplemente dejar alimentos en el plato actual.
+              </div>
+            ) : (
+              <>
+                <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Fuente</label>
+                  <select
+                    value={shoppingSource}
+                    onChange={(e) => setShoppingSource(e.target.value)}
+                    className="mt-2 w-full max-w-md rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400"
+                  >
+                    {shoppingSources.map((s) => (
+                      <option key={s.id} value={s.id}>{s.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Lista de compras</p>
+                      <h3 className="mt-0.5 text-base font-bold text-slate-900">
+                        {shoppingList.reduce((s, g) => s + g.items.length, 0)} productos · {shoppingList.length} secciones
+                      </h3>
+                    </div>
+                    <button
+                      onClick={copyShoppingList}
+                      disabled={shoppingList.length === 0}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      {copied ? '✓ Copiado' : '📋 Copiar'}
+                    </button>
+                  </div>
+
+                  <div className="mt-5 space-y-5">
+                    {shoppingList.map((g) => (
+                      <div key={g.group}>
+                        <h4 className="text-xs font-bold uppercase tracking-wide text-emerald-700">{g.group}</h4>
+                        <ul className="mt-2 space-y-1.5">
+                          {g.items.map((it) => (
+                            <li key={it.food.id} className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2 text-sm">
+                              <span className="text-lg">{it.food.emoji}</span>
+                              <span className="flex-1 font-medium text-slate-800">{it.food.name}</span>
+                              <span className={`h-2 w-2 rounded-full ${semaforoStyles[it.food.semaforo].dot}`} />
+                              <span className="w-14 text-right text-xs tabular-nums text-slate-500">{it.portion} g</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
             )}
           </section>
         )}
