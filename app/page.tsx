@@ -94,7 +94,8 @@ function TabBtn({ active, onClick, icon, label }: { active: boolean; onClick: ()
   );
 }
 
-function MealCard({ label, labelColor, data }: { label: string; labelColor: string; data: Meal }) {
+function MealCard({ label, labelColor, data, showRecipe }: { label: string; labelColor: string; data: Meal; showRecipe: boolean }) {
+  const hasRecipe = showRecipe && Array.isArray(data.recipe) && data.recipe.length > 0;
   return (
     <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm transition hover:shadow-md">
       <div className="flex items-center justify-between">
@@ -103,6 +104,25 @@ function MealCard({ label, labelColor, data }: { label: string; labelColor: stri
       </div>
       <h4 className="mt-3 font-semibold leading-snug text-slate-900">{data.name}</h4>
       <p className="mt-1 text-xs leading-relaxed text-slate-500">{data.desc}</p>
+
+      {hasRecipe && (
+        <details className="group mt-4 rounded-xl border border-slate-200 bg-slate-50/60">
+          <summary className="flex cursor-pointer items-center justify-between px-3 py-2 text-xs font-semibold text-slate-700 select-none">
+            <span className="inline-flex items-center gap-1.5">👩‍🍳 Ver receta</span>
+            <span className="text-slate-400 transition group-open:rotate-180">▾</span>
+          </summary>
+          <ol className="space-y-1.5 border-t border-slate-200 px-4 py-3 text-xs leading-relaxed text-slate-600">
+            {data.recipe!.map((step, i) => (
+              <li key={i} className="flex gap-2">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">
+                  {i + 1}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </div>
   );
 }
@@ -117,13 +137,13 @@ export default function MolecuDiet() {
   const [aiError, setAiError] = useState<string | null>(null);
   const aiCache = useRef<Map<string, Food>>(new Map());
 
-  // Menu states
   const [menuMode, setMenuMode] = useState<'auto' | 'custom'>('auto');
   const [ingredientInput, setIngredientInput] = useState('');
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [menuLoading, setMenuLoading] = useState(false);
   const [menuError, setMenuError] = useState<string | null>(null);
   const [menuSource, setMenuSource] = useState<string[] | null>(null);
+  const [includeRecipes, setIncludeRecipes] = useState(false);
 
   const filtered = useMemo(() => {
     const q = normalize(query);
@@ -208,7 +228,7 @@ export default function MolecuDiet() {
       const res = await fetch('/api/menu', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ foods: ingredients }),
+        body: JSON.stringify({ foods: ingredients, includeRecipes }),
         signal: controller.signal,
       });
       const text = await res.text();
@@ -346,30 +366,40 @@ export default function MolecuDiet() {
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-600">Menú diario</p>
               <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Tu día molecular</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Un ejemplo de desayuno, almuerzo y cena construido con el principio: proteína + grasa + carbohidrato inteligente. Puedes generarlo al azar o usar tus propios alimentos.</p>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Un ejemplo de desayuno, almuerzo y cena construido con el principio: proteína + grasa + carbohidrato inteligente. Puedes generarlo al azar o usar tus propios alimentos, y añadir recetas de preparación.</p>
             </div>
 
             <div className="flex flex-wrap gap-2">
               {['Proteína','Grasa saludable','Carbohidrato inteligente','Fibra'].map((c) => (<span key={c} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">{c}</span>))}
             </div>
 
-            {/* Selector de modo */}
-            <div className="inline-flex w-full rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:w-auto">
-              <button
-                onClick={() => { setMenuMode('auto'); setMenuError(null); }}
-                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'auto' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
-              >
-                🎲 100% automático
-              </button>
-              <button
-                onClick={() => { setMenuMode('custom'); setMenuError(null); }}
-                className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'custom' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
-              >
-                🥕 Con mis alimentos
-              </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex w-full rounded-xl border border-slate-200/70 bg-slate-100 p-1 sm:w-auto">
+                <button
+                  onClick={() => { setMenuMode('auto'); setMenuError(null); }}
+                  className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'auto' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+                >
+                  🎲 100% automático
+                </button>
+                <button
+                  onClick={() => { setMenuMode('custom'); setMenuError(null); }}
+                  className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'custom' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+                >
+                  🥕 Con mis alimentos
+                </button>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm hover:border-emerald-300">
+                <input
+                  type="checkbox"
+                  checked={includeRecipes}
+                  onChange={(e) => setIncludeRecipes(e.target.checked)}
+                  className="h-4 w-4 accent-emerald-600"
+                />
+                👩‍🍳 Incluir receta de preparación
+              </label>
             </div>
 
-            {/* Panel de alimentos del usuario */}
             {menuMode === 'custom' && (
               <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
                 <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tus alimentos</label>
@@ -379,13 +409,7 @@ export default function MolecuDiet() {
                     {ingredients.map((ing, i) => (
                       <span key={ing + i} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-1 pl-2.5 pr-1 text-xs font-medium text-emerald-700">
                         {ing}
-                        <button
-                          onClick={() => removeIngredient(i)}
-                          aria-label={`Quitar ${ing}`}
-                          className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-200 text-emerald-800 hover:bg-emerald-300"
-                        >
-                          ×
-                        </button>
+                        <button onClick={() => removeIngredient(i)} aria-label={`Quitar ${ing}`} className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-200 text-emerald-800 hover:bg-emerald-300">×</button>
                       </span>
                     ))}
                   </div>
@@ -396,22 +420,11 @@ export default function MolecuDiet() {
                     type="text"
                     value={ingredientInput}
                     onChange={(e) => setIngredientInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ',') {
-                        e.preventDefault();
-                        addIngredient(ingredientInput);
-                      }
-                    }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addIngredient(ingredientInput); } }}
                     placeholder="Ej. pollo, arroz, aguacate..."
                     className="w-full rounded-xl border border-slate-200 bg-white py-2.5 px-3 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400"
                   />
-                  <button
-                    onClick={() => addIngredient(ingredientInput)}
-                    disabled={!ingredientInput.trim()}
-                    className="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
-                  >
-                    Añadir
-                  </button>
+                  <button onClick={() => addIngredient(ingredientInput)} disabled={!ingredientInput.trim()} className="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40">Añadir</button>
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-400">Pulsa Enter o coma para añadir. Puedes agregar hasta 12 alimentos.</p>
 
@@ -421,16 +434,7 @@ export default function MolecuDiet() {
                     {QUICK_FOODS.map((q) => {
                       const added = hasIngredient(q);
                       return (
-                        <button
-                          key={q}
-                          onClick={() => addIngredient(q)}
-                          disabled={added}
-                          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                            added
-                              ? 'cursor-default border-slate-200 bg-slate-100 text-slate-400'
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'
-                          }`}
-                        >
+                        <button key={q} onClick={() => addIngredient(q)} disabled={added} className={`rounded-full border px-3 py-1 text-xs font-medium transition ${added ? 'cursor-default border-slate-200 bg-slate-100 text-slate-400' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'}`}>
                           {added ? `✓ ${q}` : `+ ${q}`}
                         </button>
                       );
@@ -447,17 +451,9 @@ export default function MolecuDiet() {
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:shadow-lg active:scale-[0.98] disabled:opacity-60"
               >
                 {menuLoading ? (
-                  <>
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent" />
-                    Generando...
-                  </>
+                  <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent" /> Generando...</>
                 ) : (
-                  <>
-                    <IconSparkles />
-                    {menuMode === 'auto'
-                      ? (menu ? 'Generar otro menú' : 'Generar menú molecular')
-                      : 'Generar menú con mis alimentos'}
-                  </>
+                  <><IconSparkles /> {menuMode === 'auto' ? (menu ? 'Generar otro menú' : 'Generar menú molecular') : 'Generar menú con mis alimentos'}</>
                 )}
               </button>
             </div>
@@ -465,13 +461,7 @@ export default function MolecuDiet() {
             {menuError && (
               <div className="flex max-w-2xl flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center">
                 <span className="flex-1">{menuError}</span>
-                <button
-                  onClick={generateMenu}
-                  disabled={menuLoading}
-                  className="self-start rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 sm:self-auto"
-                >
-                  Reintentar
-                </button>
+                <button onClick={generateMenu} disabled={menuLoading} className="self-start rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60 sm:self-auto">Reintentar</button>
               </div>
             )}
 
@@ -480,41 +470,32 @@ export default function MolecuDiet() {
                 {menuSource && menuSource.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span className="font-semibold uppercase tracking-wide text-slate-400">Generado con:</span>
-                    {menuSource.map((f) => (
-                      <span key={f} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{f}</span>
-                    ))}
+                    {menuSource.map((f) => (<span key={f} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{f}</span>))}
                   </div>
                 )}
                 <div className="grid gap-4 md:grid-cols-3">
-                  <MealCard label="Desayuno" labelColor="text-emerald-600" data={menu.breakfast} />
-                  <MealCard label="Almuerzo" labelColor="text-blue-600" data={menu.lunch} />
-                  <MealCard label="Cena" labelColor="text-indigo-600" data={menu.dinner} />
+                  <MealCard label="Desayuno" labelColor="text-emerald-600" data={menu.breakfast} showRecipe={includeRecipes} />
+                  <MealCard label="Almuerzo" labelColor="text-blue-600" data={menu.lunch} showRecipe={includeRecipes} />
+                  <MealCard label="Cena" labelColor="text-indigo-600" data={menu.dinner} showRecipe={includeRecipes} />
                 </div>
               </>
             ) : (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
-                {menuMode === 'auto'
-                  ? 'Pulsa el botón para generar una propuesta diaria.'
-                  : 'Agrega tus alimentos arriba y pulsa el botón para generar un menú molecular.'}
+                {menuMode === 'auto' ? 'Pulsa el botón para generar una propuesta diaria.' : 'Agrega tus alimentos arriba y pulsa el botón para generar un menú molecular.'}
               </div>
             )}
           </section>
         )}
 
-        {/* ═══════════ SEMÁFORO SIEMPRE VISIBLE ═══════════ */}
         <section className="mt-14 border-t border-slate-200/70 pt-10">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
-              <IconTraffic className="h-4 w-4" />
-            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-600"><IconTraffic className="h-4 w-4" /></span>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-600">Referencia permanente</p>
               <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Semáforo molecular</h2>
             </div>
           </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-            Clasificación visual de combinaciones según su impacto en la glucosa y la insulina. Consúltala siempre que quieras.
-          </p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Clasificación visual de combinaciones según su impacto en la glucosa y la insulina. Consúltala siempre que quieras.</p>
 
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {SEMAFORO_DATA.map((s) => {
