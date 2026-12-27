@@ -1,7 +1,21 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 
-const FOODS = [
+type Semaforo = 'verde' | 'amarillo' | 'rojo';
+
+type Food = {
+  id: string;
+  name: string;
+  emoji: string;
+  category: string;
+  semaforo: Semaforo;
+  companion: string;
+  companionExamples: string[];
+  explanation: string;
+  molecularTip: string;
+};
+
+const FOODS: Food[] = [
   { id:'arroz-blanco', name:'Arroz blanco', emoji:'🍚', category:'Carbohidrato refinado', semaforo:'amarillo', companion:'Grasas saludables + fibra', companionExamples:['Aguacate','Aceite de oliva','Verduras verdes','Chía'], explanation:'El arroz blanco tiene un índice glucémico alto (~73). Combinado con grasas saludables y fibra, el vaciamiento gástrico se ralentiza y la curva de glucosa se aplana.', molecularTip:'La grasa estimula GLP-1 y PYY, hormonas que frenan el vaciamiento gástrico. La fibra forma un gel que atrapa los carbohidratos.' },
   { id:'pan-blanco', name:'Pan blanco', emoji:'🍞', category:'Carbohidrato refinado', semaforo:'rojo', companion:'Proteína + grasa + fibra', companionExamples:['Huevo','Aguacate','Salmón','Verduras'], explanation:'El pan blanco dispara la glucosa rápidamente. Si lo consumes, acompáñalo siempre con proteína, grasa y fibra para reducir el pico.', molecularTip:'La proteína estimula la insulina de forma gradual y el glucagón modula la respuesta. La grasa enlentece el vaciamiento.' },
   { id:'pasta', name:'Pasta (al dente)', emoji:'🍝', category:'Carbohidrato', semaforo:'amarillo', companion:'Proteína + grasa saludable', companionExamples:['Pollo','Salmón','Aceite de oliva','Pesto'], explanation:'La pasta al dente tiene menor IG que la sobrecocida. Con proteína y grasa, el pico glucémico se modera.', molecularTip:'El almidón retrógrado (al dente) resiste la amilasa. La grasa y la proteína frenan el vaciamiento gástrico.' },
@@ -76,9 +90,12 @@ function MealCard({ label, labelColor, data }: { label: string; labelColor: stri
 
 export default function MolecuDiet() {
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<(typeof FOODS)[number] | null>(null);
+  const [selected, setSelected] = useState<Food | null>(null);
   const [menu, setMenu] = useState<{ breakfast: (typeof BREAKFASTS)[number]; lunch: (typeof LUNCHES)[number]; dinner: (typeof DINNERS)[number] } | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const aiCache = useRef<Map<string, Food>>(new Map());
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -86,10 +103,48 @@ export default function MolecuDiet() {
     return FOODS.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 6);
   }, [query]);
 
-  const handleSelect = (food: (typeof FOODS)[number]) => {
+  const suggestionsList = useMemo(() => {
+    if (!query.trim()) return FOODS.slice(0, 8);
+    return filtered;
+  }, [query, filtered]);
+
+  const handleSelect = (food: Food) => {
     setSelected(food);
     setQuery(food.name);
     setShowSuggestions(false);
+    setAiError(null);
+  };
+
+  const searchWithAI = async (term: string) => {
+    const key = term.trim().toLowerCase();
+    if (!key || aiLoading) return;
+    setAiError(null);
+    setShowSuggestions(false);
+
+    const cached = aiCache.current.get(key);
+    if (cached) {
+      handleSelect(cached);
+      return;
+    }
+
+    setSelected(null);
+    setAiLoading(true);
+    try {
+      const res = await fetch('/api/suggest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: term.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'Error al buscar');
+      const food = data as Food;
+      aiCache.current.set(key, food);
+      handleSelect(food);
+    } catch (e: any) {
+      setAiError(e?.message || 'No se pudo buscar con IA');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const generateMenu = () => {
@@ -117,7 +172,7 @@ export default function MolecuDiet() {
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
             Aplana tu glucosa con <span className="bg-gradient-to-r from-emerald-500 to-blue-600 bg-clip-text text-transparent">ciencia molecular</span>
           </h2>
-          <p className="text-slate-600 max-w-2xl mx-auto">Descubre el acompañante molecular ideal para cada alimento, genera menús diarios equilibrados y aprende qué combinaciones mantienen estable tu insulina.</p>
+          <p className="text-slate-600 max-w-2xl mx-auto">Descubre el acompañante molecular ideal para cualquier alimento, genera menús diarios equilibrados y aprende qué combinaciones mantienen estable tu insulina.</p>
         </section>
 
         <section>
@@ -125,19 +180,26 @@ export default function MolecuDiet() {
             <span className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">🔬</span>
             <h3 className="text-xl font-bold text-slate-900">Calculadora de Combinaciones</h3>
           </div>
-          <p className="text-sm text-slate-600 mb-4">Busca un alimento y descubre su acompañante molecular ideal para aplanar la curva de glucosa.</p>
+          <p className="text-sm text-slate-600 mb-4">Busca cualquier alimento. Si no está en la lista, la IA lo analiza al momento.</p>
           <div className="relative max-w-xl">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
             <input type="text" aria-label="Buscar alimento" value={query}
-              onChange={(e) => { setQuery(e.target.value); setShowSuggestions(true); }}
+              onChange={(e) => { setQuery(e.target.value); setShowSuggestions(true); setAiError(null); }}
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
-              placeholder="Ej. Arroz, pan, salmón, aguacate..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && query.trim()) {
+                  e.preventDefault();
+                  if (filtered.length > 0) handleSelect(filtered[0]);
+                  else searchWithAI(query);
+                }
+              }}
+              placeholder="Ej. Remolacha, arroz, salmón, kale..."
               className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition"
             />
-            {showSuggestions && query.trim() && (
+            {showSuggestions && (
               <ul className="absolute z-10 mt-2 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-                {filtered.length > 0 ? filtered.map((food) => (
+                {suggestionsList.length > 0 ? suggestionsList.map((food) => (
                   <li key={food.id}>
                     <button onMouseDown={(e) => e.preventDefault()} onClick={() => handleSelect(food)}
                       className="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-3 transition">
@@ -150,11 +212,42 @@ export default function MolecuDiet() {
                     </button>
                   </li>
                 )) : (
-                  <li className="px-4 py-3 text-sm text-slate-500">No encontramos ese alimento. Prueba con arroz, pan, salmón o aguacate.</li>
+                  <li className="px-4 py-3 text-sm text-slate-500">
+                    No está en la lista local. Búscalo con IA 👇
+                  </li>
+                )}
+                {query.trim() && (
+                  <li className="border-t border-slate-100">
+                    <button onMouseDown={(e) => e.preventDefault()} onClick={() => searchWithAI(query)}
+                      disabled={aiLoading}
+                      className="w-full text-left px-4 py-3 hover:bg-emerald-50 flex items-center gap-3 transition disabled:opacity-60">
+                      <span className="text-lg">🤖</span>
+                      <div>
+                        <p className="font-medium text-emerald-700 text-sm">
+                          {aiLoading ? 'Buscando con IA...' : `Buscar "${query.trim()}" con IA`}
+                        </p>
+                        <p className="text-xs text-slate-500">Análisis molecular para cualquier alimento</p>
+                      </div>
+                    </button>
+                  </li>
                 )}
               </ul>
             )}
           </div>
+
+          {aiError && (
+            <div className="mt-4 max-w-xl bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+              {aiError}
+            </div>
+          )}
+
+          {aiLoading && (
+            <div className="mt-6 max-w-xl bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex items-center gap-3">
+              <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+              <p className="text-sm text-slate-600">Analizando con IA molecular...</p>
+            </div>
+          )}
+
           {selected && (
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
