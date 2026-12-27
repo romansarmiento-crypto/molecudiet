@@ -126,7 +126,17 @@ function MealCard({ label, labelColor, data, showRecipe }: { label: string; labe
     </div>
   );
 }
-
+function getChartExplanation(food: Food): string {
+  const base = food.explanation.trim();
+  const tip = food.molecularTip.trim();
+  if (food.semaforo === 'verde') {
+    return `${food.name} — semáforo verde. ${base} Esto explica por qué su curva en la gráfica es casi plana: la glucosa sube poco después de comer y se mantiene estable. ${tip}`;
+  }
+  if (food.semaforo === 'amarillo') {
+    return `${food.name} — semáforo amarillo. ${base} En la gráfica, la curva de color muestra ese pico moderado; al combinarlo con proteína, grasa saludable o fibra (curva verde), el pico se aplana. ${tip}`;
+  }
+  return `${food.name} — semáforo rojo. ${base} En la gráfica, la curva roja muestra ese pico pronunciado; al acompañarlo con proteína, grasa y fibra (curva verde), el pico se reduce. ${tip}`;
+}
 export default function MolecuDiet() {
   const [tab, setTab] = useState<'calc' | 'menu'>('calc');
   const [query, setQuery] = useState('');
@@ -352,18 +362,20 @@ export default function MolecuDiet() {
                   </div>
                 </div>
                   <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm md:col-span-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Curva de glucosa estimada</p>
-                  <h4 className="mt-1 text-sm font-semibold text-slate-900">Impacto según la combinación</h4>
-                  <p className="mt-2 max-w-3xl text-xs leading-relaxed text-slate-500">
-                    Simulación educativa de cómo sube la glucosa en sangre después de comer. La{' '}
-                    <span className="font-medium text-slate-700">línea discontinua</span> marca el nivel de referencia alto; la{' '}
-                    <span className="font-medium" style={{ color: selected.semaforo === 'rojo' ? '#ef4444' : '#f59e0b' }}>
-                      curva de color
-                    </span>{' '}
-                    muestra el pico sin acompañante molecular y la{' '}
-                    <span className="font-medium text-emerald-600">curva verde</span> muestra el efecto al combinar el alimento con proteína, grasa saludable o fibra (pico más bajo y curva más plana). El color del pico coincide con el semáforo del alimento.
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Curva de glucosa estimada</p>
+                      <h4 className="mt-1 text-sm font-semibold text-slate-900">Impacto de {selected.name} según la combinación</h4>
+                    </div>
+                    <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${semaforoStyles[selected.semaforo].bg} ${semaforoStyles[selected.semaforo].text} ${semaforoStyles[selected.semaforo].border}`}>{selected.semaforo.toUpperCase()}</span>
+                  </div>
+                  <p className="mt-3 max-w-3xl text-xs leading-relaxed text-slate-600">
+                    {getChartExplanation(selected)}
                   </p>
                   <div className="mt-4"><GlucoseChart semaforo={selected.semaforo} /></div>
+                  <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+                    La línea discontinua marca el nivel de referencia alto; la curva de color muestra el pico sin acompañante molecular y la curva verde el efecto de añadir proteína, grasa saludable o fibra.
+                  </p>
                 </div>
               </div>
             )}
