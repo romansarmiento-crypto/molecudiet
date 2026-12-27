@@ -3,8 +3,8 @@ import { useState, useMemo, useRef, useEffect, type ReactNode } from 'react';
 import { FOODS, SEMAFORO_DATA, BREAKFASTS, LUNCHES, DINNERS, type Food, type Semaforo, type Meal } from './foods';
 import {
   getMolecular, plateBalance, getBestTime, computePlateScore,
-  PROFILES, ALL_TAGS, TAG_LABELS,
-  type BioTag, type ProfileId, type PlateScore,
+  PROFILES, PROFILE_CATEGORIES, ALL_TAGS, TAG_LABELS,
+  type BioTag, type ProfileId, type ProfileCategory, type PlateScore,
 } from './molecular';
 import {
   loadSavedPlates, persistSavedPlates, makeId, shoppingGroup, SHOPPING_ORDER,
@@ -199,6 +199,7 @@ export default function MolecuDiet() {
   const aiCache = useRef<Map<string, Food>>(new Map());
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
   const [profile, setProfile] = useState<ProfileId | null>(null);
+    const [profileCat, setProfileCat] = useState<ProfileCategory>('glucosa');
   const [tagFilter, setTagFilter] = useState<BioTag | null>(null);
 
   const [plateA, setPlateA] = useState<PlateItem[]>([]);
@@ -479,10 +480,27 @@ export default function MolecuDiet() {
               Añade hasta 4 alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
             </SectionHero>
 
+                       {/* PERFIL METABÓLICO */}
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Perfil metabólico (opcional)</label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {PROFILES.map((p) => {
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Perfil metabólico (opcional)</label>
+                {profile && (
+                  <button onClick={() => setProfile(null)} className="text-xs font-medium text-blue-700 underline">Quitar perfil</button>
+                )}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {PROFILE_CATEGORIES.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setProfileCat(c.id)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${profileCat === c.id ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'}`}
+                  >
+                    <span className="mr-1">{c.emoji}</span>{c.label}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {PROFILES.filter((p) => p.category === profileCat).map((p) => {
                   const active = profile === p.id;
                   return (
                     <button key={p.id} onClick={() => setProfile(active ? null : p.id)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${active ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'}`}>
@@ -496,13 +514,10 @@ export default function MolecuDiet() {
                 if (!p) return null;
                 return (
                   <div className="mt-4 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Perfil activo</p>
-                        <h3 className="mt-0.5 text-sm font-bold text-slate-900">{p.emoji} {p.name}</h3>
-                        <p className="mt-1 text-xs text-slate-600">{p.description}</p>
-                      </div>
-                      <button onClick={() => setProfile(null)} className="shrink-0 text-xs font-medium text-blue-700 underline">Quitar</button>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Perfil activo</p>
+                      <h3 className="mt-0.5 text-sm font-bold text-slate-900">{p.emoji} {p.name}</h3>
+                      <p className="mt-1 text-xs text-slate-600">{p.description}</p>
                     </div>
                     <div className="mt-3">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Prioriza</p>
@@ -515,6 +530,11 @@ export default function MolecuDiet() {
                         <li key={i} className="flex items-start gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />{tip}</li>
                       ))}
                     </ul>
+                    {p.caution && (
+                      <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
+                        <p className="text-[11px] leading-relaxed text-amber-800">⚠️ {p.caution}</p>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
