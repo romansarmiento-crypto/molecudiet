@@ -182,9 +182,7 @@ function SectionHero({ eyebrow, title, children, accent = 'emerald' }: { eyebrow
   return (
     <div className="relative">
       <p className={`text-[11px] font-bold uppercase tracking-[0.18em] ${accentMap[accent] || accentMap.emerald}`}>{eyebrow}</p>
-      <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-        {title}
-      </h2>
+      <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{title}</h2>
       {children && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">{children}</p>}
     </div>
   );
@@ -199,7 +197,7 @@ export default function MolecuDiet() {
   const aiCache = useRef<Map<string, Food>>(new Map());
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
   const [profile, setProfile] = useState<ProfileId | null>(null);
-    const [profileCat, setProfileCat] = useState<ProfileCategory>('glucosa');
+  const [profileCat, setProfileCat] = useState<ProfileCategory>('glucosa');
   const [tagFilter, setTagFilter] = useState<BioTag | null>(null);
 
   const [plateA, setPlateA] = useState<PlateItem[]>([]);
@@ -440,7 +438,7 @@ export default function MolecuDiet() {
     } finally { clearTimeout(timer); setMenuLoading(false); }
   };
 
-  const renderGlucoseChart = (semaforo: Semaforo) => <GlucoseChart semaforo={semaforo} />;
+  const currentProfile = profile ? PROFILES.find((x) => x.id === profile) || null : null;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 text-slate-800 antialiased">
@@ -480,107 +478,192 @@ export default function MolecuDiet() {
               Añade hasta 4 alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
             </SectionHero>
 
-                       {/* PERFIL METABÓLICO */}
+            {/* ═══════════ PERFIL METABÓLICO ═══════════ */}
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Perfil metabólico (opcional)</label>
                 {profile && (
-                  <button onClick={() => setProfile(null)} className="text-xs font-medium text-blue-700 underline">Quitar perfil</button>
+                  <button
+                    type="button"
+                    onClick={() => setProfile(null)}
+                    className="text-xs font-medium text-blue-700 underline"
+                  >
+                    Quitar perfil
+                  </button>
                 )}
               </div>
+
+              {/* 6 pills de categoría */}
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {PROFILE_CATEGORIES.map((c) => (
                   <button
                     key={c.id}
+                    type="button"
                     onClick={() => setProfileCat(c.id)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${profileCat === c.id ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'}`}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      profileCat === c.id
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                    }`}
                   >
-                    <span className="mr-1">{c.emoji}</span>{c.label}
+                    <span className="mr-1">{c.emoji}</span>
+                    {c.label}
                   </button>
                 ))}
               </div>
+
+              {/* chips de la categoría activa */}
               <div className="mt-3 flex flex-wrap gap-2">
                 {PROFILES.filter((p) => p.category === profileCat).map((p) => {
                   const active = profile === p.id;
                   return (
-                    <button key={p.id} onClick={() => setProfile(active ? null : p.id)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${active ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'}`}>
-                      <span>{p.emoji}</span><span>{p.name}</span>
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setProfile(active ? null : p.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                        active
+                          ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'
+                      }`}
+                    >
+                      <span>{p.emoji}</span>
+                      <span>{p.name}</span>
                     </button>
                   );
                 })}
               </div>
-              {profile && (() => {
-                const p = PROFILES.find((x) => x.id === profile);
-                if (!p) return null;
-                return (
-                  <div className="mt-4 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Perfil activo</p>
-                      <h3 className="mt-0.5 text-sm font-bold text-slate-900">{p.emoji} {p.name}</h3>
-                      <p className="mt-1 text-xs text-slate-600">{p.description}</p>
-                    </div>
-                    <div className="mt-3">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Prioriza</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {p.prioritize.map((t) => (<span key={t} className="rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-blue-700">{TAG_LABELS[t]}</span>))}
-                      </div>
-                    </div>
-                    <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
-                      {p.tips.map((tip, i) => (
-                        <li key={i} className="flex items-start gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />{tip}</li>
-                      ))}
-                    </ul>
-                    {p.caution && (
-                      <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
-                        <p className="text-[11px] leading-relaxed text-amber-800">⚠️ {p.caution}</p>
-                      </div>
-                    )}
+
+              {/* Confirmación inmediata */}
+              {currentProfile && (
+                <p className="mt-3 text-xs font-medium text-emerald-700">
+                  ✓ Perfil activo: {currentProfile.emoji} {currentProfile.name}
+                </p>
+              )}
+
+              {/* Panel del perfil activo */}
+              {currentProfile && (
+                <div className="mt-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Perfil activo</p>
+                    <h3 className="mt-0.5 text-sm font-bold text-slate-900">
+                      {currentProfile.emoji} {currentProfile.name}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-600">{currentProfile.description}</p>
                   </div>
-                );
-              })()}
+                  <div className="mt-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Prioriza</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {currentProfile.prioritize.map((t) => (
+                        <span
+                          key={t}
+                          className="rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-blue-700"
+                        >
+                          {TAG_LABELS[t]}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
+                    {currentProfile.tips.map((tip, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
+                        {tip}
+                      </li>
+                    ))}
+                  </ul>
+                  {currentProfile.caution && (
+                    <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
+                      <p className="text-[11px] leading-relaxed text-amber-800">⚠️ {currentProfile.caution}</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
+            {/* ═══════════ BUSCADOR + BIOACTIVOS ═══════════ */}
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Añadir alimento {compareMode && (<span className="text-indigo-600">al plato {editing}</span>)}</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Añadir alimento {compareMode && (<span className="text-indigo-600">al plato {editing}</span>)}
+              </label>
               <div className="relative mt-2 max-w-xl" ref={searchWrapRef}>
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><IconSearch /></span>
-                <input type="text" aria-label="Buscar alimento" value={query}
+                <input
+                  type="text"
+                  aria-label="Buscar alimento"
+                  value={query}
                   onChange={(e) => { setQuery(e.target.value); setShowSuggestions(true); setAiError(null); }}
                   onFocus={() => setShowSuggestions(true)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && query.trim()) { e.preventDefault(); if (filtered.length > 0) addToPlate(filtered[0]); else searchWithAI(query); } }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && query.trim()) {
+                      e.preventDefault();
+                      if (filtered.length > 0) addToPlate(filtered[0]);
+                      else searchWithAI(query);
+                    }
+                  }}
                   placeholder={tagFilter ? `Filtrando por ${TAG_LABELS[tagFilter]}...` : 'Ej. Arroz blanco, pollo, aguacate...'}
-                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-9 pr-4 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400" />
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-9 pr-4 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400"
+                />
                 {listVisible && (
                   <ul className="absolute z-20 mt-2 max-h-80 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
                     {suggestionsList.length > 0 ? suggestionsList.map((food) => (
                       <li key={food.id}>
-                        <button onMouseDown={(e) => e.preventDefault()} onClick={() => addToPlate(food)} disabled={plate.length >= 4} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-slate-50 disabled:opacity-50">
+                        <button
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => addToPlate(food)}
+                          disabled={plate.length >= 4}
+                          className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-slate-50 disabled:opacity-50"
+                        >
                           <span className="text-xl">{food.emoji}</span>
-                          <div><p className="text-sm font-medium text-slate-800">{food.name}</p><p className="text-xs text-slate-500">{food.category}</p></div>
+                          <div>
+                            <p className="text-sm font-medium text-slate-800">{food.name}</p>
+                            <p className="text-xs text-slate-500">{food.category}</p>
+                          </div>
                           <span className={`ml-auto h-2.5 w-2.5 rounded-full ${semaforoStyles[food.semaforo].dot}`} />
                         </button>
                       </li>
                     )) : (
-                      <li className="px-4 py-3 text-sm text-slate-500">{tagFilter ? `No hay alimentos locales con ${TAG_LABELS[tagFilter]}.` : 'No está en la lista local. Búscalo con IA 👇'}</li>
+                      <li className="px-4 py-3 text-sm text-slate-500">
+                        {tagFilter ? `No hay alimentos locales con ${TAG_LABELS[tagFilter]}.` : 'No está en la lista local. Búscalo con IA 👇'}
+                      </li>
                     )}
                     {query.trim() && !tagFilter && (
                       <li className="border-t border-slate-100">
-                        <button onMouseDown={(e) => e.preventDefault()} onClick={() => searchWithAI(query)} disabled={aiLoading || plate.length >= 4} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-emerald-50 disabled:opacity-60">
+                        <button
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => searchWithAI(query)}
+                          disabled={aiLoading || plate.length >= 4}
+                          className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-emerald-50 disabled:opacity-60"
+                        >
                           <span className="text-emerald-600"><IconRobot /></span>
-                          <div><p className="text-sm font-medium text-emerald-700">{aiLoading ? 'Buscando con IA...' : `Buscar "${query.trim()}" con IA`}</p><p className="text-xs text-slate-500">Análisis molecular para cualquier alimento</p></div>
+                          <div>
+                            <p className="text-sm font-medium text-emerald-700">
+                              {aiLoading ? 'Buscando con IA...' : `Buscar "${query.trim()}" con IA`}
+                            </p>
+                            <p className="text-xs text-slate-500">Análisis molecular para cualquier alimento</p>
+                          </div>
                         </button>
                       </li>
                     )}
                   </ul>
                 )}
               </div>
+
               <div className="mt-4">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Explorar por bioactivo</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {ALL_TAGS.map((tag) => {
                     const active = tagFilter === tag;
                     return (
-                      <button key={tag} onClick={() => { const next = active ? null : tag; setTagFilter(next); setShowSuggestions(false); if (next) setQuery(''); }} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${active ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'}`}>
+                      <button
+                        key={tag}
+                        onClick={() => { const next = active ? null : tag; setTagFilter(next); setShowSuggestions(false); if (next) setQuery(''); }}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                          active
+                            ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'
+                        }`}
+                      >
                         {TAG_LABELS[tag]}
                       </button>
                     );
@@ -588,10 +671,17 @@ export default function MolecuDiet() {
                 </div>
                 {tagFilter && (
                   <>
-                    <button onClick={() => { setTagFilter(null); setShowSuggestions(false); }} className="mt-2 text-xs font-medium text-emerald-700 underline">Quitar filtro de bioactivo</button>
+                    <button
+                      onClick={() => { setTagFilter(null); setShowSuggestions(false); }}
+                      className="mt-2 text-xs font-medium text-emerald-700 underline"
+                    >
+                      Quitar filtro de bioactivo
+                    </button>
                     {!query.trim() && (
                       <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Alimentos con {TAG_LABELS[tagFilter]} ({filtered.length})</p>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                          Alimentos con {TAG_LABELS[tagFilter]} ({filtered.length})
+                        </p>
                         {filtered.length === 0 ? (
                           <p className="mt-2 text-xs text-slate-500">No hay alimentos locales con ese bioactivo.</p>
                         ) : (
@@ -601,7 +691,11 @@ export default function MolecuDiet() {
                               const disabled = already || plate.length >= 4;
                               return (
                                 <li key={food.id}>
-                                  <button onClick={() => addToPlate(food)} disabled={disabled} className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50">
+                                  <button
+                                    onClick={() => addToPlate(food)}
+                                    disabled={disabled}
+                                    className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
+                                  >
                                     <span className="text-base">{food.emoji}</span>
                                     <span className="flex-1 font-medium text-slate-800">{food.name}</span>
                                     <span className={`h-2 w-2 rounded-full ${semaforoStyles[food.semaforo].dot}`} />
@@ -619,10 +713,13 @@ export default function MolecuDiet() {
               </div>
             </div>
 
+            {/* ═══════════ PLATO MOLECULAR ═══════════ */}
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{compareMode ? `Plato ${editing} · ${editing === 'A' ? 'Original' : 'Alternativa'}` : 'Plato molecular'}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    {compareMode ? `Plato ${editing} · ${editing === 'A' ? 'Original' : 'Alternativa'}` : 'Plato molecular'}
+                  </p>
                   <h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / 4 alimentos</h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -648,7 +745,15 @@ export default function MolecuDiet() {
 
               {saveOpen && plate.length > 0 && !compareMode && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3">
-                  <input type="text" value={saveName} onChange={(e) => setSaveName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleSavePlate(); }} placeholder="Nombre del plato (ej. Cena ligera)" className="min-w-[200px] flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400" autoFocus />
+                  <input
+                    type="text"
+                    value={saveName}
+                    onChange={(e) => setSaveName(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleSavePlate(); }}
+                    placeholder="Nombre del plato (ej. Cena ligera)"
+                    className="min-w-[200px] flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-emerald-400"
+                    autoFocus
+                  />
                   <button onClick={handleSavePlate} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Guardar</button>
                   <button onClick={() => { setSaveOpen(false); setSaveName(''); }} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancelar</button>
                 </div>
@@ -658,12 +763,22 @@ export default function MolecuDiet() {
                 <div className="mt-4 space-y-4">
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 p-8 text-center">
                     <div className="text-4xl">🥗</div>
-                    <p className="mt-2 text-sm text-slate-500">{compareMode ? `Añade alimentos al plato ${editing} desde el buscador.` : 'Añade alimentos desde el buscador para construir tu plato molecular.'}</p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      {compareMode ? `Añade alimentos al plato ${editing} desde el buscador.` : 'Añade alimentos desde el buscador para construir tu plato molecular.'}
+                    </p>
                   </div>
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Prueba un plato de ejemplo</p>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {PLATE_PRESETS.map((p) => (<button key={p.name} onClick={() => addPreset(p.ids)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700">+ {p.name}</button>))}
+                      {PLATE_PRESETS.map((p) => (
+                        <button
+                          key={p.name}
+                          onClick={() => addPreset(p.ids)}
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                        >
+                          + {p.name}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -680,11 +795,27 @@ export default function MolecuDiet() {
                             <span className="text-lg">{food.emoji}</span>
                             <span className="text-sm font-semibold text-slate-800">{food.name}</span>
                             <span className={`h-2 w-2 rounded-full ${st.dot}`} />
-                            <span className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${st.bg} ${st.text} ${st.border}`}>{food.semaforo.toUpperCase()}</span>
-                            <button onClick={() => removeFromPlate(idx)} aria-label={`Quitar ${food.name}`} className="ml-auto flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-slate-600 transition hover:bg-slate-300">×</button>
+                            <span className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${st.bg} ${st.text} ${st.border}`}>
+                              {food.semaforo.toUpperCase()}
+                            </span>
+                            <button
+                              onClick={() => removeFromPlate(idx)}
+                              aria-label={`Quitar ${food.name}`}
+                              className="ml-auto flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-slate-600 transition hover:bg-slate-300"
+                            >
+                              ×
+                            </button>
                           </div>
                           <div className="mt-2 flex items-center gap-3">
-                            <input type="range" min={30} max={300} step={10} value={item.portion} onChange={(e) => updatePortion(idx, Number(e.target.value))} className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-slate-200 accent-emerald-500" />
+                            <input
+                              type="range"
+                              min={30}
+                              max={300}
+                              step={10}
+                              value={item.portion}
+                              onChange={(e) => updatePortion(idx, Number(e.target.value))}
+                              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-slate-200 accent-emerald-500"
+                            />
                             <span className="w-12 text-right text-xs font-medium tabular-nums text-slate-600">{item.portion} g</span>
                           </div>
                         </div>
@@ -715,6 +846,7 @@ export default function MolecuDiet() {
               )}
             </div>
 
+            {/* ═══════════ PLATOS GUARDADOS ═══════════ */}
             {savedPlates.length > 0 && !compareMode && (
               <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mis platos guardados ({savedPlates.length})</p>
@@ -748,6 +880,7 @@ export default function MolecuDiet() {
               </div>
             )}
 
+            {/* ═══════════ COMPARACIÓN A/B ═══════════ */}
             {compareMode && (
               <div className="animate-slide-up space-y-4">
                 <h3 className="text-xl font-bold text-slate-900">Comparación A vs B</h3>
@@ -761,7 +894,11 @@ export default function MolecuDiet() {
                       {plateA.length === 0 ? (<li className="text-slate-400">Vacío</li>) : plateA.map((it) => {
                         const f = FOODS.find((x) => x.id === it.foodId);
                         if (!f) return null;
-                        return (<li key={it.foodId} className="flex items-center gap-2"><span>{f.emoji}</span><span className="font-medium text-slate-800">{f.name}</span><span className="text-slate-400">· {it.portion} g</span></li>);
+                        return (
+                          <li key={it.foodId} className="flex items-center gap-2">
+                            <span>{f.emoji}</span><span className="font-medium text-slate-800">{f.name}</span><span className="text-slate-400">· {it.portion} g</span>
+                          </li>
+                        );
                       })}
                     </ul>
                   </div>
@@ -774,21 +911,30 @@ export default function MolecuDiet() {
                       {plateB.length === 0 ? (<li className="text-slate-400">Vacío</li>) : plateB.map((it) => {
                         const f = FOODS.find((x) => x.id === it.foodId);
                         if (!f) return null;
-                        return (<li key={it.foodId} className="flex items-center gap-2"><span>{f.emoji}</span><span className="font-medium text-slate-800">{f.name}</span><span className="text-slate-400">· {it.portion} g</span></li>);
+                        return (
+                          <li key={it.foodId} className="flex items-center gap-2">
+                            <span>{f.emoji}</span><span className="font-medium text-slate-800">{f.name}</span><span className="text-slate-400">· {it.portion} g</span>
+                          </li>
+                        );
                       })}
                     </ul>
                   </div>
                   <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:col-span-2">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Curvas superpuestas</p>
                     <h4 className="mt-1 text-sm font-semibold text-slate-900">Impacto comparado A vs B</h4>
-                    <p className={`mt-3 text-xs leading-relaxed ${delta > 0 ? 'text-emerald-700' : delta < 0 ? 'text-red-700' : 'text-slate-600'}`}>{deltaMessage}</p>
+                    <p className={`mt-3 text-xs leading-relaxed ${delta > 0 ? 'text-emerald-700' : delta < 0 ? 'text-red-700' : 'text-slate-600'}`}>
+                      {deltaMessage}
+                    </p>
                     <div className="mt-4"><GlucoseCompareChart peakA={peakA} peakB={peakB} /></div>
-                    <p className="mt-3 text-[11px] leading-relaxed text-slate-400">El índice de pico (0–100) es una estimación educativa basada en la carga glucémica del plato y en los amortiguadores presentes. No representa valores clínicos.</p>
+                    <p className="mt-3 text-[11px] leading-relaxed text-slate-400">
+                      El índice de pico (0–100) es una estimación educativa basada en la carga glucémica del plato y en los amortiguadores presentes. No representa valores clínicos.
+                    </p>
                   </div>
                 </div>
               </div>
             )}
 
+            {/* ═══════════ ANÁLISIS DEL PLATO ═══════════ */}
             {!compareMode && plate.length > 0 && (
               <div className="animate-slide-up space-y-4">
                 <h3 className="text-xl font-bold text-slate-900">Análisis del plato</h3>
@@ -797,8 +943,16 @@ export default function MolecuDiet() {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3"><span className="text-3xl">{singleFood.emoji}</span><div><h4 className="font-bold text-slate-900">{singleFood.name}</h4><p className="text-xs text-slate-500">{singleFood.category}</p></div></div>
-                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${semaforoStyles[singleFood.semaforo].bg} ${semaforoStyles[singleFood.semaforo].text} ${semaforoStyles[singleFood.semaforo].border}`}>{singleFood.semaforo.toUpperCase()}</span>
+                        <div className="flex items-center gap-3">
+                          <span className="text-3xl">{singleFood.emoji}</span>
+                          <div>
+                            <h4 className="font-bold text-slate-900">{singleFood.name}</h4>
+                            <p className="text-xs text-slate-500">{singleFood.category}</p>
+                          </div>
+                        </div>
+                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${semaforoStyles[singleFood.semaforo].bg} ${semaforoStyles[singleFood.semaforo].text} ${semaforoStyles[singleFood.semaforo].border}`}>
+                          {singleFood.semaforo.toUpperCase()}
+                        </span>
                       </div>
                       <p className="mt-4 text-sm leading-relaxed text-slate-600">{singleFood.explanation}</p>
                       <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
@@ -807,7 +961,11 @@ export default function MolecuDiet() {
                       </div>
                       {singleMol.tags.length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-1.5">
-                          {singleMol.tags.map((t) => (<span key={t} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600">{TAG_LABELS[t]}</span>))}
+                          {singleMol.tags.map((t) => (
+                            <span key={t} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                              {TAG_LABELS[t]}
+                            </span>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -816,7 +974,9 @@ export default function MolecuDiet() {
                       <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Acompañante molecular ideal</p>
                       <h4 className="mt-1 font-bold text-slate-900">{singleFood.companion}</h4>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {singleFood.companionExamples.map((ex) => (<span key={ex} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700">{ex}</span>))}
+                        {singleFood.companionExamples.map((ex) => (
+                          <span key={ex} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700">{ex}</span>
+                        ))}
                       </div>
                       <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50 p-3">
                         <p className="text-[11px] font-bold text-blue-700">Tip molecular</p>
@@ -832,7 +992,7 @@ export default function MolecuDiet() {
                           <p className="mt-1 text-sm font-bold text-amber-900">Mejor momento: {best.label}</p>
                           <p className="mt-2 text-xs leading-relaxed text-amber-800">{best.message}</p>
                           <div className="mt-3 flex items-center gap-2">
-                            {(['morning','midday','evening'] as const).map((t) => {
+                            {(['morning', 'midday', 'evening'] as const).map((t) => {
                               const labels: Record<string, string> = { morning: 'Mañana', midday: 'Mediodía', evening: 'Noche' };
                               const active = best.time === t;
                               return (
@@ -860,13 +1020,17 @@ export default function MolecuDiet() {
                         {singleMol.synergies && singleMol.synergies.length > 0 && (
                           <div className="mt-3">
                             <p className="text-xs font-bold text-emerald-700">🔗 Potencia la absorción</p>
-                            <ul className="mt-1 space-y-1 text-xs text-slate-600">{singleMol.synergies.map((s, i) => (<li key={i}>• {s}</li>))}</ul>
+                            <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                              {singleMol.synergies.map((s, i) => (<li key={i}>• {s}</li>))}
+                            </ul>
                           </div>
                         )}
                         {singleMol.inhibitors && singleMol.inhibitors.length > 0 && (
                           <div className="mt-3">
                             <p className="text-xs font-bold text-red-700">⚠️ Evita combinarlo con</p>
-                            <ul className="mt-1 space-y-1 text-xs text-slate-600">{singleMol.inhibitors.map((s, i) => (<li key={i}>• {s}</li>))}</ul>
+                            <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                              {singleMol.inhibitors.map((s, i) => (<li key={i}>• {s}</li>))}
+                            </ul>
                           </div>
                         )}
                       </div>
@@ -878,10 +1042,12 @@ export default function MolecuDiet() {
                           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Curva de glucosa estimada</p>
                           <h4 className="mt-1 text-sm font-semibold text-slate-900">Impacto de {singleFood.name}</h4>
                         </div>
-                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${semaforoStyles[singleFood.semaforo].bg} ${semaforoStyles[singleFood.semaforo].text} ${semaforoStyles[singleFood.semaforo].border}`}>{singleFood.semaforo.toUpperCase()}</span>
+                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold ${semaforoStyles[singleFood.semaforo].bg} ${semaforoStyles[singleFood.semaforo].text} ${semaforoStyles[singleFood.semaforo].border}`}>
+                          {singleFood.semaforo.toUpperCase()}
+                        </span>
                       </div>
                       <p className="mt-3 max-w-3xl text-xs leading-relaxed text-slate-600">{getSingleFoodExplanation(singleFood)}</p>
-                      <div className="mt-4">{renderGlucoseChart(singleFood.semaforo)}</div>
+                      <div className="mt-4"><GlucoseChart semaforo={singleFood.semaforo} /></div>
                     </div>
                   </div>
                 ) : (
@@ -911,10 +1077,15 @@ export default function MolecuDiet() {
                         <div className="mt-1 flex items-baseline gap-2">
                           <span className="text-5xl font-extrabold tabular-nums text-slate-900">{score.total}</span>
                           <span className="text-sm text-slate-500">/ 100</span>
-                          <span className={`ml-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${score.total >= 80 ? 'bg-emerald-100 text-emerald-700' : score.total >= 60 ? 'bg-amber-100 text-amber-700' : score.total >= 40 ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'}`}>{score.label}</span>
+                          <span className={`ml-2 rounded-full px-2.5 py-0.5 text-xs font-bold ${score.total >= 80 ? 'bg-emerald-100 text-emerald-700' : score.total >= 60 ? 'bg-amber-100 text-amber-700' : score.total >= 40 ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'}`}>
+                            {score.label}
+                          </span>
                         </div>
                         <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-                          <div className={`h-full transition-all duration-700 ${score.total >= 80 ? 'bg-emerald-500' : score.total >= 60 ? 'bg-amber-500' : score.total >= 40 ? 'bg-orange-500' : 'bg-red-500'}`} style={{ width: `${score.total}%` }} />
+                          <div
+                            className={`h-full transition-all duration-700 ${score.total >= 80 ? 'bg-emerald-500' : score.total >= 60 ? 'bg-amber-500' : score.total >= 40 ? 'bg-orange-500' : 'bg-red-500'}`}
+                            style={{ width: `${score.total}%` }}
+                          />
                         </div>
                         <ul className="mt-4 space-y-2">
                           {score.breakdown.map((b) => (
@@ -924,7 +1095,10 @@ export default function MolecuDiet() {
                                 <span className="tabular-nums text-slate-500">{b.score}/{b.max}</span>
                               </div>
                               <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100">
-                                <div className={`h-full transition-all duration-700 ${b.score >= b.max * 0.8 ? 'bg-emerald-500' : b.score >= b.max * 0.4 ? 'bg-amber-500' : 'bg-red-400'}`} style={{ width: `${(b.score / b.max) * 100}%` }} />
+                                <div
+                                  className={`h-full transition-all duration-700 ${b.score >= b.max * 0.8 ? 'bg-emerald-500' : b.score >= b.max * 0.4 ? 'bg-amber-500' : 'bg-red-400'}`}
+                                  style={{ width: `${(b.score / b.max) * 100}%` }}
+                                />
                               </div>
                               <p className="mt-0.5 text-[11px] text-slate-500">{b.hint}</p>
                             </li>
@@ -938,10 +1112,13 @@ export default function MolecuDiet() {
                       return (
                         <div className="rounded-3xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm md:col-span-2">
                           <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">🕐 Crononutrición molecular</p>
-                          <p className="mt-1 text-sm font-bold text-amber-900">Mejor momento: {c.label}{crono.governing && <span className="font-normal text-amber-800"> (por {crono.governing})</span>}</p>
+                          <p className="mt-1 text-sm font-bold text-amber-900">
+                            Mejor momento: {c.label}
+                            {crono.governing && <span className="font-normal text-amber-800"> (por {crono.governing})</span>}
+                          </p>
                           <p className="mt-2 text-xs leading-relaxed text-amber-800">{c.message}</p>
                           <div className="mt-3 flex items-center gap-2">
-                            {(['morning','midday','evening'] as const).map((t) => {
+                            {(['morning', 'midday', 'evening'] as const).map((t) => {
                               const labels: Record<string, string> = { morning: 'Mañana', midday: 'Mediodía', evening: 'Noche' };
                               const active = c.time === t;
                               return (
@@ -959,8 +1136,10 @@ export default function MolecuDiet() {
                     <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:col-span-2">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Curva de glucosa estimada</p>
                       <h4 className="mt-1 text-sm font-semibold text-slate-900">Impacto del plato combinado</h4>
-                      <p className="mt-3 text-xs leading-relaxed text-slate-600">{getPlateExplanation(plateFoods.map((f) => ({ food: f, type: getMolecular(f.id, f.semaforo).type })), balance, effectiveSemaforo)}</p>
-                      <div className="mt-4">{renderGlucoseChart(effectiveSemaforo)}</div>
+                      <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                        {getPlateExplanation(plateFoods.map((f) => ({ food: f, type: getMolecular(f.id, f.semaforo).type })), balance, effectiveSemaforo)}
+                      </p>
+                      <div className="mt-4"><GlucoseChart semaforo={effectiveSemaforo} /></div>
                     </div>
 
                     {(allSynergies.length > 0 || allHacks.length > 0 || allInhibitors.length > 0) && (
@@ -969,19 +1148,25 @@ export default function MolecuDiet() {
                         {allHacks.length > 0 && (
                           <div className="mt-3">
                             <p className="text-xs font-bold text-purple-900">🔬 Hacks de preparación</p>
-                            <ul className="mt-1 space-y-1.5 text-xs text-purple-900">{allHacks.map((h, i) => (<li key={i}><span className="font-medium">{h.food}:</span> {h.text}</li>))}</ul>
+                            <ul className="mt-1 space-y-1.5 text-xs text-purple-900">
+                              {allHacks.map((h, i) => (<li key={i}><span className="font-medium">{h.food}:</span> {h.text}</li>))}
+                            </ul>
                           </div>
                         )}
                         {allSynergies.length > 0 && (
                           <div className="mt-3">
                             <p className="text-xs font-bold text-emerald-700">🔗 Sinergias detectadas</p>
-                            <ul className="mt-1 space-y-1.5 text-xs text-slate-700">{allSynergies.map((s, i) => (<li key={i}><span className="font-medium">{s.food}:</span> potenciar con {s.text}</li>))}</ul>
+                            <ul className="mt-1 space-y-1.5 text-xs text-slate-700">
+                              {allSynergies.map((s, i) => (<li key={i}><span className="font-medium">{s.food}:</span> potenciar con {s.text}</li>))}
+                            </ul>
                           </div>
                         )}
                         {allInhibitors.length > 0 && (
                           <div className="mt-3">
                             <p className="text-xs font-bold text-red-700">⚠️ Evita combinar</p>
-                            <ul className="mt-1 space-y-1.5 text-xs text-slate-700">{allInhibitors.map((s, i) => (<li key={i}><span className="font-medium">{s.food}:</span> {s.text}</li>))}</ul>
+                            <ul className="mt-1 space-y-1.5 text-xs text-slate-700">
+                              {allInhibitors.map((s, i) => (<li key={i}><span className="font-medium">{s.food}:</span> {s.text}</li>))}
+                            </ul>
                           </div>
                         )}
                       </div>
@@ -1000,13 +1185,25 @@ export default function MolecuDiet() {
             </SectionHero>
 
             <div className="flex flex-wrap gap-2">
-              {['Proteína','Grasa saludable','Carbohidrato inteligente','Fibra'].map((c) => (<span key={c} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">{c}</span>))}
+              {['Proteína', 'Grasa saludable', 'Carbohidrato inteligente', 'Fibra'].map((c) => (
+                <span key={c} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">{c}</span>
+              ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex w-full rounded-2xl border border-slate-200/70 bg-slate-100 p-1 sm:w-auto">
-                <button onClick={() => { setMenuMode('auto'); setMenuError(null); }} className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'auto' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}>🎲 100% automático</button>
-                <button onClick={() => { setMenuMode('custom'); setMenuError(null); }} className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'custom' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}>🥕 Con mis alimentos</button>
+                <button
+                  onClick={() => { setMenuMode('auto'); setMenuError(null); }}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'auto' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+                >
+                  🎲 100% automático
+                </button>
+                <button
+                  onClick={() => { setMenuMode('custom'); setMenuError(null); }}
+                  className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition sm:flex-none sm:text-sm ${menuMode === 'custom' ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+                >
+                  🥕 Con mis alimentos
+                </button>
               </div>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm transition hover:border-emerald-300">
                 <input type="checkbox" checked={includeRecipes} onChange={(e) => setIncludeRecipes(e.target.checked)} className="h-4 w-4 accent-emerald-600" />
@@ -1028,7 +1225,14 @@ export default function MolecuDiet() {
                   </div>
                 )}
                 <div className="mt-3 flex max-w-xl gap-2">
-                  <input type="text" value={ingredientInput} onChange={(e) => setIngredientInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addIngredient(ingredientInput); } }} placeholder="Ej. pollo, arroz, aguacate..." className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 px-3 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400" />
+                  <input
+                    type="text"
+                    value={ingredientInput}
+                    onChange={(e) => setIngredientInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addIngredient(ingredientInput); } }}
+                    placeholder="Ej. pollo, arroz, aguacate..."
+                    className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 px-3 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400"
+                  />
                   <button onClick={() => addIngredient(ingredientInput)} disabled={!ingredientInput.trim()} className="shrink-0 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40">Añadir</button>
                 </div>
                 <p className="mt-1.5 text-[11px] text-slate-400">Pulsa Enter o coma para añadir. Puedes agregar hasta 12 alimentos.</p>
@@ -1037,7 +1241,16 @@ export default function MolecuDiet() {
                   <div className="mt-2 flex flex-wrap gap-2">
                     {QUICK_FOODS.map((q) => {
                       const added = hasIngredient(q);
-                      return (<button key={q} onClick={() => addIngredient(q)} disabled={added} className={`rounded-full border px-3 py-1 text-xs font-medium transition ${added ? 'cursor-default border-slate-200 bg-slate-100 text-slate-400' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'}`}>{added ? `✓ ${q}` : `+ ${q}`}</button>);
+                      return (
+                        <button
+                          key={q}
+                          onClick={() => addIngredient(q)}
+                          disabled={added}
+                          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${added ? 'cursor-default border-slate-200 bg-slate-100 text-slate-400' : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700'}`}
+                        >
+                          {added ? `✓ ${q}` : `+ ${q}`}
+                        </button>
+                      );
                     })}
                   </div>
                 </div>
@@ -1045,8 +1258,16 @@ export default function MolecuDiet() {
             )}
 
             <div>
-              <button onClick={generateMenu} disabled={menuLoading} className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:shadow-xl hover:shadow-emerald-500/30 active:scale-[0.98] disabled:opacity-60">
-                {menuLoading ? (<><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent" /> Generando...</>) : (<><IconSparkles /> {menuMode === 'auto' ? (menu ? 'Generar otro menú' : 'Generar menú molecular') : 'Generar menú con mis alimentos'}</>)}
+              <button
+                onClick={generateMenu}
+                disabled={menuLoading}
+                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:shadow-xl hover:shadow-emerald-500/30 active:scale-[0.98] disabled:opacity-60"
+              >
+                {menuLoading ? (
+                  <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/60 border-t-transparent" /> Generando...</>
+                ) : (
+                  <><IconSparkles /> {menuMode === 'auto' ? (menu ? 'Generar otro menú' : 'Generar menú molecular') : 'Generar menú con mis alimentos'}</>
+                )}
               </button>
             </div>
 
@@ -1062,7 +1283,9 @@ export default function MolecuDiet() {
                 {menuSource && menuSource.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span className="font-bold uppercase tracking-wider text-slate-400">Generado con:</span>
-                    {menuSource.map((f) => (<span key={f} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{f}</span>))}
+                    {menuSource.map((f) => (
+                      <span key={f} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">{f}</span>
+                    ))}
                   </div>
                 )}
                 <div className="grid gap-4 md:grid-cols-3">
@@ -1074,7 +1297,9 @@ export default function MolecuDiet() {
             ) : (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 p-8 text-center">
                 <div className="text-4xl">🍽️</div>
-                <p className="mt-2 text-sm text-slate-500">{menuMode === 'auto' ? 'Pulsa el botón para generar una propuesta diaria.' : 'Agrega tus alimentos arriba y pulsa el botón para generar un menú molecular.'}</p>
+                <p className="mt-2 text-sm text-slate-500">
+                  {menuMode === 'auto' ? 'Pulsa el botón para generar una propuesta diaria.' : 'Agrega tus alimentos arriba y pulsa el botón para generar un menú molecular.'}
+                </p>
               </div>
             )}
           </section>
@@ -1089,13 +1314,19 @@ export default function MolecuDiet() {
             {shoppingSources.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 p-8 text-center">
                 <div className="text-4xl">🛒</div>
-                <p className="mt-2 text-sm text-slate-500">Aún no hay fuentes disponibles. Ve a la pestaña <span className="font-medium text-slate-700">Calculadora</span>, arma un plato y guárdalo con 💾 Guardar.</p>
+                <p className="mt-2 text-sm text-slate-500">
+                  Aún no hay fuentes disponibles. Ve a la pestaña <span className="font-medium text-slate-700">Calculadora</span>, arma un plato y guárdalo con 💾 Guardar.
+                </p>
               </div>
             ) : (
               <>
                 <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Fuente</label>
-                  <select value={shoppingSource} onChange={(e) => setShoppingSource(e.target.value)} className="mt-2 w-full max-w-md rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400">
+                  <select
+                    value={shoppingSource}
+                    onChange={(e) => setShoppingSource(e.target.value)}
+                    className="mt-2 w-full max-w-md rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400"
+                  >
                     {shoppingSources.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
                   </select>
                 </div>
@@ -1104,9 +1335,17 @@ export default function MolecuDiet() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Lista de compras</p>
-                      <h3 className="mt-0.5 text-base font-bold text-slate-900">{shoppingList.reduce((s, g) => s + g.items.length, 0)} productos · {shoppingList.length} secciones</h3>
+                      <h3 className="mt-0.5 text-base font-bold text-slate-900">
+                        {shoppingList.reduce((s, g) => s + g.items.length, 0)} productos · {shoppingList.length} secciones
+                      </h3>
                     </div>
-                    <button onClick={copyShoppingList} disabled={shoppingList.length === 0} className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50">{copied ? '✓ Copiado' : '📋 Copiar'}</button>
+                    <button
+                      onClick={copyShoppingList}
+                      disabled={shoppingList.length === 0}
+                      className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      {copied ? '✓ Copiado' : '📋 Copiar'}
+                    </button>
                   </div>
 
                   <div className="mt-5 space-y-5">
@@ -1142,7 +1381,11 @@ export default function MolecuDiet() {
               {(['todas', ...LESSON_CATEGORIES] as const).map((c) => {
                 const active = lessonCat === c;
                 return (
-                  <button key={c} onClick={() => setLessonCat(c)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? 'border-purple-400 bg-purple-50 text-purple-700 ring-2 ring-purple-200' : 'border-slate-200 bg-white text-slate-600 hover:border-purple-300 hover:bg-purple-50/40'}`}>
+                  <button
+                    key={c}
+                    onClick={() => setLessonCat(c)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? 'border-purple-400 bg-purple-50 text-purple-700 ring-2 ring-purple-200' : 'border-slate-200 bg-white text-slate-600 hover:border-purple-300 hover:bg-purple-50/40'}`}
+                  >
                     {c === 'todas' ? 'Todas' : c}
                   </button>
                 );
@@ -1183,12 +1426,14 @@ export default function MolecuDiet() {
               <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Semáforo molecular</h2>
             </div>
           </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Clasificación visual de combinaciones según su impacto en la glucosa y la insulina. Consúltala siempre que quieras.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+            Clasificación visual de combinaciones según su impacto en la glucosa y la insulina. Consúltala siempre que quieras.
+          </p>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {SEMAFORO_DATA.map((s) => {
               const st = semaforoStyles[s.key];
               return (
-                <div key={s.key} className={`rounded-3xl border p-5 ${st.border} ${st.bg} hover-lift`}>
+                <div key={s.key} className={`hover-lift rounded-3xl border p-5 ${st.border} ${st.bg}`}>
                   <div className="flex items-center gap-2">
                     <span className={`h-3 w-3 rounded-full ${st.dot}`} />
                     <h4 className={`text-sm font-bold ${st.text}`}>{s.title} — {s.subtitle}</h4>
