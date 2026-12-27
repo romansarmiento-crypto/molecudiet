@@ -472,9 +472,9 @@ export default function MolecuDiet() {
     for (const g of SHOPPING_ORDER) {
       if (groups.has(g)) result.push({ group: g, items: groups.get(g)! });
     }
-    for (const [g, items] of groups.entries()) {
+    groups.forEach((items, g) => {
       if (!SHOPPING_ORDER.includes(g)) result.push({ group: g, items });
-    }
+    });
     return result;
   }, [shoppingSources, shoppingSource]);
 
