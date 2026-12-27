@@ -26,7 +26,7 @@ const semaforoStyles: Record<string, { bg: string; border: string; badge: string
 const QUICK_FOODS = ['Pollo','Huevo','Arroz','Aguacate','Salmón','Lentejas','Brócoli','Avena','Espinaca','Atún','Frijoles','Quinoa'];
 
 type PlateItem = { foodId: string; portion: number };
-
+const MAX_PLATE_ITEMS = 10;
 const PLATE_PRESETS: { name: string; ids: string[] }[] = [
   { name: 'Arroz equilibrado', ids: ['arroz-blanco', 'pollo', 'aguacate', 'brocoli'] },
   { name: 'Desayuno estable', ids: ['huevo', 'aguacate', 'pan-integral', 'espinaca'] },
@@ -255,7 +255,7 @@ export default function MolecuDiet() {
 
   const addToPlate = (food: Food) => {
     applyToActive((prev) => {
-      if (prev.length >= 4) return prev;
+      if (prev.length >= MAX_PLATE_ITEMS) return prev;
       if (prev.some((p) => p.foodId === food.id)) return prev;
       return [...prev, { foodId: food.id, portion: 100 }];
     });
@@ -269,7 +269,7 @@ export default function MolecuDiet() {
   const addPreset = (ids: string[]) => {
     const items: PlateItem[] = [];
     for (const id of ids) {
-      if (FOODS.find((f) => f.id === id) && items.length < 4 && !items.some((x) => x.foodId === id)) items.push({ foodId: id, portion: 100 });
+      if (FOODS.find((f) => f.id === id) && items.length < MAX_PLATE_ITEMS && !items.some((x) => x.foodId === id)) items.push({ foodId: id, portion: 100 });
     }
     applyToActive(() => items);
   };
@@ -475,7 +475,7 @@ export default function MolecuDiet() {
         {tab === 'calc' && (
           <section key="calc" className="animate-fade-in space-y-8">
             <SectionHero eyebrow="Calculadora" title="Constructor de plato molecular">
-              Añade hasta 4 alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
+              Añade hasta {MAX_PLATE_ITEMS} alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
             </SectionHero>
 
             {/* ═══════════ PERFIL METABÓLICO ═══════════ */}
@@ -611,7 +611,7 @@ export default function MolecuDiet() {
                         <button
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => addToPlate(food)}
-                          disabled={plate.length >= 4}
+                          disabled={plate.length >= MAX_PLATE_ITEMS}
                           className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-slate-50 disabled:opacity-50"
                         >
                           <span className="text-xl">{food.emoji}</span>
@@ -632,7 +632,7 @@ export default function MolecuDiet() {
                         <button
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => searchWithAI(query)}
-                          disabled={aiLoading || plate.length >= 4}
+                          disabled={aiLoading || plate.length >= MAX_PLATE_ITEMS}
                           className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-emerald-50 disabled:opacity-60"
                         >
                           <span className="text-emerald-600"><IconRobot /></span>
@@ -688,7 +688,7 @@ export default function MolecuDiet() {
                           <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                             {filtered.map((food) => {
                               const already = plate.some((p) => p.foodId === food.id);
-                              const disabled = already || plate.length >= 4;
+                              const disabled = already || plate.length >= MAX_PLATE_ITEMS;
                               return (
                                 <li key={food.id}>
                                   <button
@@ -720,7 +720,7 @@ export default function MolecuDiet() {
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {compareMode ? `Plato ${editing} · ${editing === 'A' ? 'Original' : 'Alternativa'}` : 'Plato molecular'}
                   </p>
-                  <h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / 4 alimentos</h3>
+                  <h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / {MAX_PLATE_ITEMS} alimentos</h3><h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / {MAX_PLATE_ITEMS} alimentos</h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {compareMode ? (
