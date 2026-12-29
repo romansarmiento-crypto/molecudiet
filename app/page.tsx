@@ -62,7 +62,8 @@ function plateEffectiveSemaforo(plate: PlateItem[]): Semaforo {
     return f?.semaforo || 'amarillo';
   }
   const types = plate.map((p) => { const f = FOODS.find((x) => x.id === p.foodId); return f ? getMolecular(p.foodId, f.semaforo).type : 'carb'; });
-  const bal = plateBalance(types);
+  const tags = plate.flatMap((p) => { const f = FOODS.find((x) => x.id === p.foodId); return f ? getMolecular(p.foodId, f.semaforo).tags : []; });
+  const bal = plateBalance(types, tags);
   const hasCarb = types.includes('carb') || types.includes('fruit') || types.includes('ultra');
   if (!hasCarb) return 'verde';
   if (bal.balanced) return 'verde';
@@ -396,7 +397,8 @@ addToPlate(food);
   const plate = activePlate;
   const plateFoods = plate.map((p) => FOODS.find((f) => f.id === p.foodId)).filter((f): f is Food => Boolean(f));
   const plateTypes = plateFoods.map((f) => getMolecular(f.id, f.semaforo).type);
-  const balance = plateBalance(plateTypes);
+  const plateTags = plateFoods.flatMap((f) => getMolecular(f.id, f.semaforo).tags);
+  const balance = plateBalance(plateTypes, plateTags);
   const effectiveSemaforo = plateEffectiveSemaforo(plate);
   const gl = plateGL(plate);
   const isSingle = plate.length === 1;
@@ -1077,7 +1079,13 @@ addToPlate(food);
                     <div className={`rounded-2xl border p-3 ${balance.balanced ? 'border-emerald-200 bg-emerald-50' : balance.bufferCount >= 1 ? 'border-amber-200 bg-amber-50' : 'border-red-200 bg-red-50'}`}>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Equilibrio molecular</p>
                       <p className={`mt-1 text-sm font-bold ${balance.balanced ? 'text-emerald-700' : balance.bufferCount >= 1 ? 'text-amber-700' : 'text-red-700'}`}>
-                        {balance.balanced ? '✅ Equilibrado' : balance.bufferCount >= 1 ? '⚠️ Parcial' : '🚨 Solo carbohidratos'}
+                        {balance.balanced
+  ? '✅ Equilibrado'
+  : balance.bufferCount >= 1
+    ? '⚠️ Parcial'
+    : balance.hasCarb
+      ? '🚨 Solo carbohidratos'
+      : '💧 Sin impacto glucémico'}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
                         <span className={`rounded-full px-2 py-0.5 font-medium ${balance.hasProtein ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-500'}`}>Proteína</span>
