@@ -1305,8 +1305,11 @@ export default function MolecuDiet() {
                   </div>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Componentes del plato</p>
+                    <details className="group rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                      <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-700 select-none">
+                        <span>🧾 Ver componentes del plato ({plateFoods.length})</span>
+                        <span className="text-slate-400 transition group-open:rotate-180">▾</span>
+                      </summary>
                       <ul className="mt-3 space-y-2">
                         {plateFoods.map((f) => {
                           const mol = getMolecular(f.id, f.semaforo);
@@ -1322,7 +1325,7 @@ export default function MolecuDiet() {
                           );
                         })}
                       </ul>
-                    </div>
+                    </details>
 
                     {score && (
                       <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
@@ -1340,6 +1343,15 @@ export default function MolecuDiet() {
                             style={{ width: `${score.total}%` }}
                           />
                         </div>
+                        {score.breakdown.length > 0 && (() => {
+                          const lowest = score.breakdown.reduce((min, b) => (b.score / b.max < min.score / min.max ? b : min));
+                          return (
+                            <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-2.5">
+                              <p className="text-[11px] font-bold text-emerald-700">💡 Mejora concreta</p>
+                              <p className="mt-1 text-xs text-emerald-800">{lowest.hint}</p>
+                            </div>
+                          );
+                        })()}
                         <ul className="mt-4 space-y-2">
                           {score.breakdown.map((b) => (
                             <li key={b.label} className="text-xs">
@@ -1386,14 +1398,19 @@ export default function MolecuDiet() {
                       );
                     })()}
 
-                    <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm md:col-span-2">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Curva de glucosa estimada</p>
-                      <h4 className="mt-1 text-sm font-semibold text-slate-900">Impacto del plato combinado</h4>
-                      <p className="mt-3 text-xs leading-relaxed text-slate-600">
-                        {getPlateExplanation(plateFoods.map((f) => ({ food: f, type: getMolecular(f.id, f.semaforo).type })), balance, effectiveSemaforo)}
-                      </p>
-                      <div className="mt-4"><GlucoseChart peak={estimatePeak(plate)} semaforo={effectiveSemaforo} /></div>
-                    </div>
+                    <details className="group rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm md:col-span-2">
+                      <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-slate-700 select-none">
+                        <span>📈 Ver curva de glucosa del plato</span>
+                        <span className="text-slate-400 transition group-open:rotate-180">▾</span>
+                      </summary>
+                      <div className="mt-3">
+                        <p className="mt-1 text-sm font-semibold text-slate-900">Impacto del plato combinado</p>
+                        <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                          {getPlateExplanation(plateFoods.map((f) => ({ food: f, type: getMolecular(f.id, f.semaforo).type })), balance, effectiveSemaforo)}
+                        </p>
+                        <div className="mt-4"><GlucoseChart peak={estimatePeak(plate)} semaforo={effectiveSemaforo} /></div>
+                      </div>
+                    </details>
 
                     {(allSynergies.length > 0 || allHacks.length > 0 || allInhibitors.length > 0) && (
                       <div className="rounded-3xl border border-purple-200 bg-purple-50/60 p-6 shadow-sm md:col-span-2">
