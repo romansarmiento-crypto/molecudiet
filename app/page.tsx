@@ -384,7 +384,7 @@ export default function MolecuDiet() {
       if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
       const food = data as Food;
       if (!FOODS.some((f) => f.id === food.id)) FOODS.push(food);
-      aiCache.current.set(key, food); addToPlate(food);
+      if (!FOODS.some((f) => f.id === food.id)) FOODS.push(food); aiCache.current.set(key, food); addToPlate(food);
     } catch (e: any) {
       if (e?.name === 'AbortError') setAiError('La búsqueda tardó demasiado. Intenta de nuevo.');
       else setAiError(e?.message || 'No se pudo buscar con IA');
