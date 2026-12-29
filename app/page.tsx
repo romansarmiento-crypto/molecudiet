@@ -382,7 +382,11 @@ export default function MolecuDiet() {
       try { data = JSON.parse(text); } catch { data = { error: `Respuesta inválida (HTTP ${res.status})` }; }
       if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
       const food = data as Food;
-      aiCache.current.set(key, food); addToPlate(food);
+      if (!FOODS.some((f) => f.id === food.id)) {
+  FOODS.push(food); // registro en runtime; el prefijo 'ai-' evita colisiones
+}
+aiCache.current.set(key, food);
+addToPlate(food);
     } catch (e: any) {
       if (e?.name === 'AbortError') setAiError('La búsqueda tardó demasiado. Intenta de nuevo.');
       else setAiError(e?.message || 'No se pudo buscar con IA');
@@ -565,7 +569,7 @@ export default function MolecuDiet() {
         {tab === 'calc' && (
           <section key="calc" className="animate-fade-in space-y-8">
             <SectionHero eyebrow="Calculadora" title="Constructor de plato molecular">
-              Añade hasta {MAX_PLATE_ITEMS} alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
+              Añade alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
             </SectionHero>
 
             {/* ═══════════ PERFIL METABÓLICO (COLAPSABLE) ═══════════ */}
