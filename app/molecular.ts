@@ -318,10 +318,10 @@ export type PlateBalance = {
   bufferCount: number;
 };
 
-export function plateBalance(types: FoodType[]): PlateBalance {
-  const hasProtein = types.includes('protein');
-  const hasFat = types.includes('fat');
-  const hasFiber = types.includes('fiber') || types.includes('veggie') || types.includes('fruit');
+export function plateBalance(types: FoodType[], tags: BioTag[] = []): PlateBalance {
+  const hasProtein = types.includes('protein') || tags.includes('proteina');
+  const hasFat = types.includes('fat') || tags.includes('grasa-saludable') || tags.includes('omega-3');
+  const hasFiber = types.includes('fiber') || types.includes('veggie') || types.includes('fruit') || tags.includes('fibra');
   const hasCarb = types.includes('carb') || types.includes('fruit') || types.includes('ultra');
   const bufferCount = [hasProtein, hasFat, hasFiber].filter(Boolean).length;
   return { hasProtein, hasFat, hasFiber, hasCarb, balanced: hasProtein && hasFat && hasFiber, bufferCount };
