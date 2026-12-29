@@ -11,6 +11,7 @@ import {
   type SavedPlate,
 } from './storage';
 import { LESSONS, LESSON_CATEGORIES, type LessonCategory } from './lessons';
+import { MAIN_CATEGORIES, NUTRIENT_DATA, type MainCategoryId } from './nutrition';
 import { IconSearch, IconFlask, IconPlate, IconTraffic, IconSparkles, IconRobot, IconCart, IconBook } from './components/Icons';
 import { GlucoseChart, GlucoseCompareChart } from './components/Charts';
 
@@ -24,9 +25,10 @@ const semaforoStyles: Record<string, { bg: string; border: string; badge: string
 };
 
 const QUICK_FOODS = ['Pollo','Huevo','Arroz','Aguacate','Salmón','Lentejas','Brócoli','Avena','Espinaca','Atún','Frijoles','Quinoa'];
+const MAX_PLATE_ITEMS = 10;
 
 type PlateItem = { foodId: string; portion: number };
-const MAX_PLATE_ITEMS = 10;
+
 const PLATE_PRESETS: { name: string; ids: string[] }[] = [
   { name: 'Arroz equilibrado', ids: ['arroz-blanco', 'pollo', 'aguacate', 'brocoli'] },
   { name: 'Desayuno estable', ids: ['huevo', 'aguacate', 'pan-integral', 'espinaca'] },
@@ -125,6 +127,73 @@ function estimatePeak(plate: PlateItem[]): number {
   return Math.max(5, Math.min(100, Math.round(peak)));
 }
 
+function getMainCategoryFoods(catId: MainCategoryId): { food: Food; amount: string }[] {
+  const items = FOODS.map((food) => {
+    const n = NUTRIENT_DATA[food.id] || {};
+    return { food, n, mol: getMolecular(food.id, food.semaforo) };
+  });
+
+  let filtered = items;
+  let sortFn: (a: typeof items[0], b: typeof items[0]) => number;
+  let amountFn: (x: typeof items[0]) => string;
+
+  if (catId === 'proteina') {
+    filtered = items.filter((x) => (x.n.proteinG || 0) > 0);
+    sortFn = (a, b) => ((b.n.proteinG || 0) * (b.n.proteinQuality || 0)) - ((a.n.proteinG || 0) * (a.n.proteinQuality || 0));
+    amountFn = (x) => `${x.n.proteinG} g proteína (calidad ${Math.round((x.n.proteinQuality || 0) * 100)}%)`;
+  } else if (catId === 'carbohidratos-complejos') {
+    filtered = items.filter((x) => (x.n.carbComplexG || 0) > 0);
+    sortFn = (a, b) => (b.n.carbComplexG || 0) - (a.n.carbComplexG || 0);
+    amountFn = (x) => `${x.n.carbComplexG} g carbohidratos complejos`;
+  } else if (catId === 'grasas-saludables') {
+    filtered = items.filter((x) => (x.n.healthyFatG || 0) > 0);
+    sortFn = (a, b) => (b.n.healthyFatG || 0) - (a.n.healthyFatG || 0);
+    amountFn = (x) => `${x.n.healthyFatG} g grasa saludable`;
+  } else if (catId === 'frutas-frescas') {
+    filtered = items.filter((x) => x.n.isFreshFruit);
+    sortFn = (a, b) => (a.mol.gi || 0) - (b.mol.gi || 0);
+    amountFn = (x) => `IG ≈ ${x.mol.gi} · ${x.mol.carbs} g carbohidratos`;
+  } else {
+    filtered = items.filter((x) => (x.n.fiberG || 0) > 0);
+    sortFn = (a, b) => (b.n.fiberG || 0) - (a.n.fiberG || 0);
+    amountFn = (x) => `${x.n.fiberG} g fibra`;
+  }
+
+  return filtered.sort(sortFn).map((x) => ({ food: x.food, amount: amountFn(x) }));
+}
+
+function suggestProfiles(data: { sex: '' | 'F' | 'M'; age: number; height: number; waist: number }): { id: ProfileId; reason: string }[] {
+  const out: { id: ProfileId; reason: string }[] = [];
+  if (!data.sex || !data.age || !data.height || !data.waist) return out;
+  const whtr = data.waist / data.height;
+  if (whtr > 0.5) {
+    out.push({ id: 'insulina', reason: 'Circunferencia abdominal elevada respecto a la estatura (riesgo de resistencia a la insulina).' });
+    out.push({ id: 'diabetes2', reason: 'Mayor riesgo metabólico por adiposidad central.' });
+    out.push({ id: 'higado', reason: 'La adiposidad central se asocia a hígado graso.' });
+    out.push({ id: 'cardiovascular', reason: 'La adiposidad central aumenta el riesgo cardiovascular.' });
+  }
+  if (data.age >= 50 && data.sex === 'F') {
+    out.push({ id: 'menopausia', reason: 'Etapa perimenopáusica: priorizar calcio, vitamina D y proteína.' });
+    out.push({ id: 'osea', reason: 'Mayor riesgo de pérdida ósea tras la menopausia.' });
+  }
+  if (data.age >= 50 && data.sex === 'M') {
+    out.push({ id: 'hormonal-m', reason: 'Cambios hormonales masculinos con la edad.' });
+    out.push({ id: 'cardiovascular', reason: 'El riesgo cardiovascular aumenta con la edad.' });
+  }
+  if (data.age >= 65) {
+    out.push({ id: 'sarcopenia', reason: 'Mayor riesgo de pérdida de masa muscular.' });
+    out.push({ id: 'osea', reason: 'Mayor riesgo de osteoporosis.' });
+  }
+  if (data.age >= 40 && data.age < 65 && data.sex === 'F') {
+    out.push({ id: 'spm', reason: 'Puede ayudar a manejar síntomas premenstruales.' });
+  }
+  if (out.length === 0) {
+    out.push({ id: 'insulina', reason: 'Perfil metabólico general para mejorar la sensibilidad a la insulina.' });
+  }
+  const seen = new Set<ProfileId>();
+  return out.filter((x) => { if (seen.has(x.id)) return false; seen.add(x.id); return true; });
+}
+
 function TabBtn({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: ReactNode; label: string }) {
   return (
     <button
@@ -197,8 +266,17 @@ export default function MolecuDiet() {
   const aiCache = useRef<Map<string, Food>>(new Map());
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
   const [profile, setProfile] = useState<ProfileId | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [profileCat, setProfileCat] = useState<ProfileCategory>('glucosa');
   const [tagFilter, setTagFilter] = useState<BioTag | null>(null);
+  const [mainCat, setMainCat] = useState<MainCategoryId | null>(null);
+
+  // Formulario de sugerencia de perfil
+  const [bioSex, setBioSex] = useState<'' | 'F' | 'M'>('');
+  const [bioAge, setBioAge] = useState('');
+  const [bioHeight, setBioHeight] = useState('');
+  const [bioWaist, setBioWaist] = useState('');
+  const [suggestion, setSuggestion] = useState<{ id: ProfileId; reason: string }[]>([]);
 
   const [plateA, setPlateA] = useState<PlateItem[]>([]);
   const [plateB, setPlateB] = useState<PlateItem[]>([]);
@@ -440,6 +518,18 @@ export default function MolecuDiet() {
 
   const currentProfile = profile ? PROFILES.find((x) => x.id === profile) || null : null;
 
+  const handleSuggest = () => {
+    const data = {
+      sex: bioSex,
+      age: Number(bioAge) || 0,
+      height: Number(bioHeight) || 0,
+      waist: Number(bioWaist) || 0,
+    };
+    setSuggestion(suggestProfiles(data));
+  };
+
+  const optionalTags = ALL_TAGS.filter((t) => !['proteina', 'fibra', 'grasa-saludable'].includes(t));
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 text-slate-800 antialiased">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
@@ -478,110 +568,188 @@ export default function MolecuDiet() {
               Añade hasta {MAX_PLATE_ITEMS} alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
             </SectionHero>
 
-            {/* ═══════════ PERFIL METABÓLICO ═══════════ */}
+            {/* ═══════════ PERFIL METABÓLICO (COLAPSABLE) ═══════════ */}
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Perfil metabólico (opcional)</label>
-                {profile && (
-                  <button
-                    type="button"
-                    onClick={() => setProfile(null)}
-                    className="text-xs font-medium text-blue-700 underline"
-                  >
-                    Quitar perfil
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => setProfileOpen((v) => !v)}
+                className="flex w-full items-center justify-between gap-3 text-left"
+              >
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Perfil metabólico (opcional)</p>
+                  <p className="mt-1 text-base font-bold text-slate-900">
+                    {currentProfile
+                      ? `Subperfil activo: ${currentProfile.emoji} ${currentProfile.name}`
+                      : '¿Tienes un perfil metabólico? Clic aquí para más información'}
+                  </p>
+                </div>
+                <span className="text-2xl text-slate-400">{profileOpen ? '▾' : '▸'}</span>
+              </button>
 
-              {/* 6 pills de categoría */}
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {PROFILE_CATEGORIES.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setProfileCat(c.id)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      profileCat === c.id
-                        ? 'border-slate-900 bg-slate-900 text-white'
-                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                    }`}
-                  >
-                    <span className="mr-1">{c.emoji}</span>
-                    {c.label}
-                  </button>
-                ))}
-              </div>
+              {profileOpen && (
+                <div className="mt-4 space-y-4">
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    Los perfiles metabólicos son opcionales. Selecciona el que mejor se ajuste a tu situación para recibir recomendaciones personalizadas. Si no sabes cuál elegir, ingresa tus datos para una sugerencia.
+                  </p>
 
-              {/* chips de la categoría activa */}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {PROFILES.filter((p) => p.category === profileCat).map((p) => {
-                  const active = profile === p.id;
-                  return (
+                  {/* Formulario de sugerencia */}
+                  <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Sugerir perfil con tus datos</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <select
+                        value={bioSex}
+                        onChange={(e) => setBioSex(e.target.value as '' | 'F' | 'M')}
+                        className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-400"
+                      >
+                        <option value="">Sexo</option>
+                        <option value="F">Femenino</option>
+                        <option value="M">Masculino</option>
+                      </select>
+                      <input
+                        type="number"
+                        value={bioAge}
+                        onChange={(e) => setBioAge(e.target.value)}
+                        placeholder="Edad (años)"
+                        className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-400"
+                      />
+                      <input
+                        type="number"
+                        value={bioHeight}
+                        onChange={(e) => setBioHeight(e.target.value)}
+                        placeholder="Estatura (cm)"
+                        className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-400"
+                      />
+                      <input
+                        type="number"
+                        value={bioWaist}
+                        onChange={(e) => setBioWaist(e.target.value)}
+                        placeholder="Cintura (cm)"
+                        className="rounded-xl border border-blue-200 bg-white px-2 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-400"
+                      />
+                    </div>
                     <button
-                      key={p.id}
                       type="button"
-                      onClick={() => setProfile(active ? null : p.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                        active
-                          ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'
-                      }`}
+                      onClick={handleSuggest}
+                      className="mt-2 rounded-xl bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
                     >
-                      <span>{p.emoji}</span>
-                      <span>{p.name}</span>
+                      Sugerir perfil
                     </button>
-                  );
-                })}
-              </div>
 
-              {/* Confirmación inmediata */}
-              {currentProfile && (
-                <p className="mt-3 text-xs font-medium text-emerald-700">
-                  ✓ Perfil activo: {currentProfile.emoji} {currentProfile.name}
-                </p>
-              )}
-
-              {/* Panel del perfil activo */}
-              {currentProfile && (
-                <div className="mt-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Perfil activo</p>
-                    <h3 className="mt-0.5 text-sm font-bold text-slate-900">
-                      {currentProfile.emoji} {currentProfile.name}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-600">{currentProfile.description}</p>
+                    {suggestion.length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-xs font-semibold text-blue-800">Perfiles sugeridos según tus datos:</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {suggestion.map((s) => {
+                            const p = PROFILES.find((x) => x.id === s.id);
+                            if (!p) return null;
+                            return (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => setProfile(p.id)}
+                                className="rounded-full border border-blue-300 bg-white px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
+                              >
+                                {p.emoji} {p.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <ul className="mt-2 space-y-1 text-[11px] text-blue-800">
+                          {suggestion.map((s) => (
+                            <li key={s.id}>• {s.reason}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
-                  <div className="mt-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Prioriza</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {currentProfile.prioritize.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-blue-700"
+
+                  {/* Categorías y perfiles */}
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Perfiles disponibles</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {PROFILE_CATEGORIES.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setProfileCat(c.id)}
+                          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                            profileCat === c.id
+                              ? 'border-slate-900 bg-slate-900 text-white'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                          }`}
                         >
-                          {TAG_LABELS[t]}
-                        </span>
+                          <span className="mr-1">{c.emoji}</span>
+                          {c.label}
+                        </button>
                       ))}
                     </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {PROFILES.filter((p) => p.category === profileCat).map((p) => {
+                        const active = profile === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => setProfile(active ? null : p.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                              active
+                                ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'
+                            }`}
+                          >
+                            <span>{p.emoji}</span>
+                            <span>{p.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
-                    {currentProfile.tips.map((tip, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
-                        {tip}
-                      </li>
-                    ))}
-                  </ul>
-                  {currentProfile.caution && (
-                    <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
-                      <p className="text-[11px] leading-relaxed text-amber-800">⚠️ {currentProfile.caution}</p>
+
+                  {/* Subperfil activo */}
+                  {currentProfile && (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Subperfil seleccionado</p>
+                          <h3 className="mt-0.5 text-sm font-bold text-slate-900">
+                            {currentProfile.emoji} {currentProfile.name}
+                          </h3>
+                          <p className="mt-1 text-xs text-slate-600">{currentProfile.description}</p>
+                        </div>
+                        <button type="button" onClick={() => setProfile(null)} className="shrink-0 text-xs font-medium text-emerald-700 underline">
+                          Quitar
+                        </button>
+                      </div>
+                      <div className="mt-3">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Prioriza</p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {currentProfile.prioritize.map((t) => (
+                            <span key={t} className="rounded-full border border-emerald-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                              {TAG_LABELS[t]}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <ul className="mt-3 space-y-1.5 text-xs text-slate-700">
+                        {currentProfile.tips.map((tip, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                            {tip}
+                          </li>
+                        ))}
+                      </ul>
+                      {currentProfile.caution && (
+                        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5">
+                          <p className="text-[11px] leading-relaxed text-amber-800">⚠️ {currentProfile.caution}</p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               )}
             </div>
 
-            {/* ═══════════ BUSCADOR + BIOACTIVOS ═══════════ */}
+            {/* ═══════════ BUSCADOR + CATEGORÍAS NUTRICIONALES ═══════════ */}
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Añadir alimento {compareMode && (<span className="text-indigo-600">al plato {editing}</span>)}
@@ -649,67 +817,145 @@ export default function MolecuDiet() {
                 )}
               </div>
 
+              {/* CATEGORÍAS NUTRICIONALES PRINCIPALES */}
               <div className="mt-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Explorar por bioactivo</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Categorías nutricionales</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {ALL_TAGS.map((tag) => {
-                    const active = tagFilter === tag;
+                  {MAIN_CATEGORIES.map((cat) => {
+                    const active = mainCat === cat.id;
                     return (
                       <button
-                        key={tag}
-                        onClick={() => { const next = active ? null : tag; setTagFilter(next); setShowSuggestions(false); if (next) setQuery(''); }}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          const next = active ? null : cat.id;
+                          setMainCat(next);
+                          setTagFilter(null);
+                          setQuery('');
+                          setShowSuggestions(false);
+                        }}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                           active
                             ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200'
                             : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'
                         }`}
                       >
-                        {TAG_LABELS[tag]}
+                        <span className="mr-1">{cat.emoji}</span>
+                        {cat.name}
                       </button>
                     );
                   })}
                 </div>
-                {tagFilter && (
-                  <>
-                    <button
-                      onClick={() => { setTagFilter(null); setShowSuggestions(false); }}
-                      className="mt-2 text-xs font-medium text-emerald-700 underline"
-                    >
-                      Quitar filtro de bioactivo
-                    </button>
-                    {!query.trim() && (
-                      <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          Alimentos con {TAG_LABELS[tagFilter]} ({filtered.length})
-                        </p>
-                        {filtered.length === 0 ? (
-                          <p className="mt-2 text-xs text-slate-500">No hay alimentos locales con ese bioactivo.</p>
-                        ) : (
-                          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                            {filtered.map((food) => {
-                              const already = plate.some((p) => p.foodId === food.id);
-                              const disabled = already || plate.length >= MAX_PLATE_ITEMS;
-                              return (
-                                <li key={food.id}>
-                                  <button
-                                    onClick={() => addToPlate(food)}
-                                    disabled={disabled}
-                                    className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
-                                  >
-                                    <span className="text-base">{food.emoji}</span>
-                                    <span className="flex-1 font-medium text-slate-800">{food.name}</span>
-                                    <span className={`h-2 w-2 rounded-full ${semaforoStyles[food.semaforo].dot}`} />
-                                    <span className="text-emerald-600">{already ? '✓' : '+'}</span>
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
+
+                {mainCat && (() => {
+                  const cat = MAIN_CATEGORIES.find((c) => c.id === mainCat)!;
+                  const list = getMainCategoryFoods(mainCat);
+                  return (
+                    <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
+                      <p className="text-xs font-bold text-slate-800">{cat.emoji} {cat.name}</p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                        <span className="font-semibold">Definición:</span> {cat.definition}
+                      </p>
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                        <span className="font-semibold">Importancia:</span> {cat.importance}
+                      </p>
+                      <p className="mt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                        {cat.sortLabel} · porción 100 g
+                      </p>
+                      <ul className="mt-2 max-h-80 space-y-1 overflow-y-auto">
+                        {list.slice(0, 30).map(({ food, amount }) => {
+                          const already = plate.some((p) => p.foodId === food.id);
+                          const disabled = already || plate.length >= MAX_PLATE_ITEMS;
+                          return (
+                            <li key={food.id}>
+                              <button
+                                type="button"
+                                onClick={() => addToPlate(food)}
+                                disabled={disabled}
+                                className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
+                              >
+                                <span className="text-base">{food.emoji}</span>
+                                <span className="flex-1 font-medium text-slate-800">{food.name}</span>
+                                <span className="text-[10px] text-slate-500">{amount}</span>
+                                <span className="text-emerald-600">{already ? '✓' : '+'}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })()}
+
+                {/* OTROS NUTRIENTES (OPCIONAL) */}
+                <div className="mt-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Otros nutrientes (opcional)</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {optionalTags.map((tag) => {
+                      const active = tagFilter === tag;
+                      return (
+                        <button
+                          key={tag}
+                          onClick={() => {
+                            const next = active ? null : tag;
+                            setTagFilter(next);
+                            setMainCat(null);
+                            setShowSuggestions(false);
+                            if (next) setQuery('');
+                          }}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                            active
+                              ? 'border-emerald-400 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-200'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40'
+                          }`}
+                        >
+                          {TAG_LABELS[tag]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {tagFilter && !mainCat && (
+                    <>
+                      <button
+                        onClick={() => { setTagFilter(null); setShowSuggestions(false); }}
+                        className="mt-2 text-xs font-medium text-emerald-700 underline"
+                      >
+                        Quitar filtro de nutriente
+                      </button>
+                      {!query.trim() && (
+                        <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Alimentos con {TAG_LABELS[tagFilter]} ({filtered.length})
+                          </p>
+                          {filtered.length === 0 ? (
+                            <p className="mt-2 text-xs text-slate-500">No hay alimentos locales con ese nutriente.</p>
+                          ) : (
+                            <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                              {filtered.map((food) => {
+                                const already = plate.some((p) => p.foodId === food.id);
+                                const disabled = already || plate.length >= MAX_PLATE_ITEMS;
+                                return (
+                                  <li key={food.id}>
+                                    <button
+                                      onClick={() => addToPlate(food)}
+                                      disabled={disabled}
+                                      className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left text-xs transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
+                                    >
+                                      <span className="text-base">{food.emoji}</span>
+                                      <span className="flex-1 font-medium text-slate-800">{food.name}</span>
+                                      <span className={`h-2 w-2 rounded-full ${semaforoStyles[food.semaforo].dot}`} />
+                                      <span className="text-emerald-600">{already ? '✓' : '+'}</span>
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -720,7 +966,7 @@ export default function MolecuDiet() {
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {compareMode ? `Plato ${editing} · ${editing === 'A' ? 'Original' : 'Alternativa'}` : 'Plato molecular'}
                   </p>
-                  <h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / {MAX_PLATE_ITEMS} alimentos</h3><h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / {MAX_PLATE_ITEMS} alimentos</h3>
+                  <h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / {MAX_PLATE_ITEMS} alimentos</h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {compareMode ? (
@@ -846,7 +1092,6 @@ export default function MolecuDiet() {
               )}
             </div>
 
-            {/* ═══════════ PLATOS GUARDADOS ═══════════ */}
             {savedPlates.length > 0 && !compareMode && (
               <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mis platos guardados ({savedPlates.length})</p>
@@ -880,7 +1125,6 @@ export default function MolecuDiet() {
               </div>
             )}
 
-            {/* ═══════════ COMPARACIÓN A/B ═══════════ */}
             {compareMode && (
               <div className="animate-slide-up space-y-4">
                 <h3 className="text-xl font-bold text-slate-900">Comparación A vs B</h3>
@@ -934,7 +1178,6 @@ export default function MolecuDiet() {
               </div>
             )}
 
-            {/* ═══════════ ANÁLISIS DEL PLATO ═══════════ */}
             {!compareMode && plate.length > 0 && (
               <div className="animate-slide-up space-y-4">
                 <h3 className="text-xl font-bold text-slate-900">Análisis del plato</h3>
