@@ -5,6 +5,9 @@ export type BestTime = 'morning' | 'midday' | 'evening' | 'anytime' | 'avoid';
 export type BioTag =
   | 'proteina' | 'fibra' | 'grasa-saludable' | 'omega-3' | 'vitamina-c' | 'vitamina-a'
   | 'hierro' | 'magnesio' | 'polifenoles' | 'probióticos' | 'sulforafano'
+  | 'beta-glucanos' | 'antocianinas' | 'licopeno' | 'calcio' | 'vitamina-e'
+  | 'potasio' | 'azucar-libre'
+  | 'vitamina-d' | 'vitamina-b12' | 'folato' | 'zinc' | 'selenio' | 'colina' | 'yodo';
 
 export type MolecularData = {
   gi: number;
