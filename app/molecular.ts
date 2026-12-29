@@ -1,3 +1,4 @@
+import { EXTRA_MOLECULAR } from './extra-molecular';
 export type FoodType = 'carb' | 'protein' | 'fat' | 'fiber' | 'veggie' | 'fruit' | 'drink' | 'ultra';
 export type BestTime = 'morning' | 'midday' | 'evening' | 'anytime' | 'avoid';
 
@@ -288,6 +289,15 @@ for (const [id, gi, carbs, type, syn, inh, hack] of ROWS) {
 export function getMolecular(foodId: string, semaforo: string): MolecularData {
   if (MOLECULAR[foodId]) {
     return { ...MOLECULAR[foodId], tags: getTags(foodId, MOLECULAR[foodId].type) };
+  }
+  const extra = EXTRA_MOLECULAR[foodId];
+  if (extra) {
+    return {
+      gi: extra.gi,
+      carbs: extra.carbs,
+      type: extra.type as FoodType,
+      tags: extra.tags as BioTag[],
+    };
   }
   const type: FoodType = semaforo === 'verde' ? 'veggie' : semaforo === 'amarillo' ? 'carb' : 'ultra';
   const base: MolCore = {
