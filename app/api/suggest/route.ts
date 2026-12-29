@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
-export const maxDuration = 30;
+export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
-const TOTAL_BUDGET_MS = 14000;
-const CALL_TIMEOUT_MS = 7000;
+const TOTAL_BUDGET_MS = 25000;
+const CALL_TIMEOUT_MS = 12000;
 
 function cleanModel(m?: string) {
   return (m || '').trim().replace(/^models\//, '');
@@ -19,18 +19,6 @@ function extractText(data: any): string {
     .map((p: any) => p?.text || '')
     .join('')
     .trim();
-}
-
-function parseGoogleError(data: any, fallbackText: string) {
-  const e = data?.error;
-  if (e) {
-    return {
-      code: typeof e.code === 'number' ? e.code : undefined,
-      status: e.status || '',
-      message: e.message || fallbackText,
-    };
-  }
-  return { code: undefined, status: '', message: fallbackText };
 }
 
 async function callGemini(url: string, payload: any, timeoutMs: number) {
@@ -57,23 +45,29 @@ async function callGemini(url: string, payload: any, timeoutMs: number) {
   }
 }
 
+function mensajeEspanol(code?: number, status?: string, detalle?: string): string {
+  if (code === 429) return 'Se agotó la cuota gratuita de IA por ahora. Intenta más tarde.';
+  if (code === 403 || code === 401) return 'La clave de IA no es válida o no tiene permisos. Revisa GEMINI_API_KEY en Vercel.';
+  if (code === 503 || status === 'UNAVAILABLE') return 'La IA de Google está saturada en este momento (503). Espera unos segundos y pulsa Reintentar.';
+  if (code === 404) return 'El modelo de IA no está disponible con tu clave. Reintenta o cambia de modelo en Vercel.';
+  if (code === 504) return 'La IA tardó demasiado en responder (timeout). Intenta de nuevo.';
+  return `No se pudo obtener respuesta de la IA. Detalle: ${detalle || 'desconocido'}`;
+}
+
 export async function POST(req: Request) {
   const startedAt = Date.now();
 
   try {
     const { name } = await req.json();
     if (!name || typeof name !== 'string' || !name.trim()) {
-      return NextResponse.json({ error: 'Nombre inválido' }, { status: 400 });
+      return NextResponse.json({ error: 'Nombre inválido.' }, { status: 400 });
     }
     const query = name.trim();
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        {
-          error:
-            'Falta GEMINI_API_KEY en Vercel. Ve a Settings → Environment Variables, agrégala y luego haz Redeploy.',
-        },
+        { error: 'Falta GEMINI_API_KEY en Vercel. Ve a Settings → Environment Variables, agrégala y luego haz Redeploy.' },
         { status: 500 }
       );
     }
@@ -85,7 +79,7 @@ Devuelve EXCLUSIVAMENTE un JSON válido (sin markdown, sin texto extra) con esta
   "emoji": "Un emoji representativo",
   "category": "Categoría corta (ej: Verdura, Leguminosa, Cereal integral, Proteína magra, Grasa saludable, Fruta, Bebida azucarada, Ultraprocesado)",
   "semaforo": "verde" | "amarillo" | "rojo",
-  "companion": "Acompañante molecular ideal en pocas palabras (ej: Proteína + grasa saludable)",
+  "companion": "Acompañante molecular ideal en pocas palabras",
   "companionExamples": ["Ejemplo 1", "Ejemplo 2", "Ejemplo 3", "Ejemplo 4"],
   "explanation": "Explicación breve (máx 2 frases) del impacto glucémico y cómo combinarlo.",
   "molecularTip": "Tip molecular breve (máx 2 frases) sobre el mecanismo."
@@ -102,9 +96,9 @@ Reglas:
       new Set(
         [
           cleanModel(process.env.GEMINI_MODEL),
-          'gemini-3.8-flash',
-          'gemini-3.8-flash-lite',
           'gemini-3.5-flash-lite',
+          'gemini-3.8-flash',
+          'gemini-2.5-flash',
         ].filter(Boolean)
       )
     );
@@ -113,7 +107,7 @@ Reglas:
       {
         contents,
         generationConfig: {
-          temperature: 0.2,
+          temperature: 0.7,
           responseMimeType: 'application/json',
           thinkingConfig: { thinkingBudget: 0 },
         },
@@ -121,7 +115,7 @@ Reglas:
       {
         contents,
         generationConfig: {
-          temperature: 0.2,
+          temperature: 0.7,
           responseMimeType: 'application/json',
         },
       },
@@ -135,9 +129,8 @@ Reglas:
     outer: for (const model of candidateModels) {
       for (const payload of payloadVariants) {
         if (Date.now() - startedAt > TOTAL_BUDGET_MS) break outer;
-
         const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-        const timeout = Math.max(2500, Math.min(CALL_TIMEOUT_MS, remaining));
+        const timeout = Math.max(3000, Math.min(CALL_TIMEOUT_MS, remaining));
 
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -150,53 +143,29 @@ Reglas:
             continue;
           }
 
-          const parsedErr = parseGoogleError(data, text?.slice(0, 300) || `HTTP ${res.status}`);
-          lastCode = parsedErr.code ?? res.status;
-          lastStatus = parsedErr.status;
-          lastError = parsedErr.message;
+          const e = data?.error;
+          lastCode = e?.code ?? res.status;
+          lastStatus = e?.status || '';
+          lastError = e?.message || text?.slice(0, 300) || `HTTP ${res.status}`;
 
-          // Clave inválida o cuota agotada: no tiene sentido seguir probando
-          if (res.status === 401 || res.status === 403 || res.status === 429) {
-            break outer;
-          }
-
-          // 400/404: configuración o modelo no soportado -> probar siguiente variante/modelo
-          if (res.status === 400 || res.status === 404) {
-            continue;
-          }
-
-          // 503/500: modelo saturado -> cambiar directamente al siguiente modelo
-          if (res.status === 503 || res.status >= 500) {
-            continue;
-          }
+          if (res.status === 401 || res.status === 403 || res.status === 429) break outer;
+          if (res.status === 400 || res.status === 404) continue;
+          if (res.status === 503 || res.status >= 500) continue;
         } catch (err: any) {
           if (err?.name === 'AbortError') {
-            lastError = 'La IA tardó demasiado en responder (timeout).';
+            lastError = 'Timeout';
             lastCode = 504;
           } else {
             lastError = err?.message || 'Error de red';
           }
-          // Si se agotó el tiempo o falló la red, siguiente intento
         }
       }
     }
 
     if (!rawText) {
-      const saturated = lastCode === 503 || lastStatus === 'UNAVAILABLE';
-      const quota = lastCode === 429;
-      const auth = lastCode === 403 || lastCode === 401;
-
-      const friendly = quota
-        ? 'Se agotó la cuota gratuita de IA por hoy. Intenta más tarde o usa un alimento de la lista local.'
-        : auth
-        ? 'La clave de Gemini no es válida o no tiene permisos. Revisa GEMINI_API_KEY en Vercel.'
-        : saturated
-        ? 'La IA de Google está saturada ahora mismo (error 503). Es temporal: espera unos segundos y pulsa Reintentar.'
-        : `No se pudo obtener respuesta de la IA. Detalle: ${lastError || 'desconocido'}`;
-
       return NextResponse.json(
-        { error: friendly, detail: lastError, code: lastCode },
-        { status: saturated ? 503 : quota ? 429 : 502 }
+        { error: mensajeEspanol(lastCode, lastStatus, lastError), detail: lastError, code: lastCode },
+        { status: lastCode === 503 ? 503 : lastCode === 429 ? 429 : 502 }
       );
     }
 
@@ -206,18 +175,12 @@ Reglas:
     } catch {
       const match = rawText.match(/\{[\s\S]*\}/);
       if (!match) {
-        return NextResponse.json(
-          { error: 'La IA no devolvió JSON válido.' },
-          { status: 502 }
-        );
+        return NextResponse.json({ error: 'La IA no devolvió un JSON válido.' }, { status: 502 });
       }
       try {
         parsed = JSON.parse(match[0]);
       } catch {
-        return NextResponse.json(
-          { error: 'No se pudo interpretar el JSON de la IA.' },
-          { status: 502 }
-        );
+        return NextResponse.json({ error: 'No se pudo interpretar el JSON de la IA.' }, { status: 502 });
       }
     }
 
@@ -226,9 +189,7 @@ Reglas:
       name: parsed.name || query,
       emoji: parsed.emoji || '🍽️',
       category: parsed.category || 'Alimento',
-      semaforo: ['verde', 'amarillo', 'rojo'].includes(parsed.semaforo)
-        ? parsed.semaforo
-        : 'amarillo',
+      semaforo: ['verde', 'amarillo', 'rojo'].includes(parsed.semaforo) ? parsed.semaforo : 'amarillo',
       companion: parsed.companion || 'Proteína + grasa saludable + fibra',
       companionExamples:
         Array.isArray(parsed.companionExamples) && parsed.companionExamples.length
