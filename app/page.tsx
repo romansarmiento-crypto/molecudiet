@@ -1294,7 +1294,7 @@ addToPlate(food);
                         </span>
                       </div>
                       <p className="mt-3 max-w-3xl text-xs leading-relaxed text-slate-600">{getSingleFoodExplanation(singleFood)}</p>
-                      <div className="mt-4"><GlucoseChart semaforo={singleFood.semaforo} /></div>
+                      <div className="mt-4"><GlucoseChart peak={estimatePeak(plate)} semaforo={singleFood.semaforo} /></div>
                     </div>
                   </div>
                 ) : (
@@ -1386,7 +1386,7 @@ addToPlate(food);
                       <p className="mt-3 text-xs leading-relaxed text-slate-600">
                         {getPlateExplanation(plateFoods.map((f) => ({ food: f, type: getMolecular(f.id, f.semaforo).type })), balance, effectiveSemaforo)}
                       </p>
-                      <div className="mt-4"><GlucoseChart semaforo={effectiveSemaforo} /></div>
+                      <div className="mt-4"><GlucoseChart peak={estimatePeak(plate)} semaforo={effectiveSemaforo} /></div>
                     </div>
 
                     {(allSynergies.length > 0 || allHacks.length > 0 || allInhibitors.length > 0) && (
