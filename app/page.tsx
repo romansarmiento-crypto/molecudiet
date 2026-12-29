@@ -316,7 +316,7 @@ export default function MolecuDiet() {
     const q = normalize(query);
     let base = FOODS;
     if (tagFilter) base = FOODS.filter((f) => getMolecular(f.id, f.semaforo).tags.includes(tagFilter));
-    if (!q) return tagFilter ? base.slice(0, 24) : [];
+  if (!q) return tagFilter ? base : [];
     const tokens = q.split(/\s+/).filter(Boolean);
     return base.filter((f) => {
       const hay = normalize(`${f.name} ${f.category}`);
@@ -568,7 +568,8 @@ export default function MolecuDiet() {
         {tab === 'calc' && (
           <section key="calc" className="animate-fade-in space-y-8">
             <SectionHero eyebrow="Calculadora" title="Constructor de plato molecular">
-              Añade alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.
+              <span className="hidden sm:inline">Añade hasta {MAX_PLATE_ITEMS} alimentos y ajusta las porciones. La app calcula carga glucémica, equilibrio molecular, puntuación, crononutrición y curva de glucosa. Con <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> puedes simular qué pasa al añadir o quitar alimentos.</span>
+              <span className="sm:hidden">Combina alimentos para aplanar tu glucosa. Usa <span className="font-semibold text-slate-800">🔀 Comparar A/B</span> para simular.</span>
             </SectionHero>
 
             {/* ═══════════ PERFIL METABÓLICO (COLAPSABLE) ═══════════ */}
