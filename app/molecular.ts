@@ -449,7 +449,12 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
       : 'Añade variedad de colores: vegetales, frutas del bosque, pescado azul, semillas.',
   });
 
-  const total = breakdown.reduce((s, b) => s + b.score, 0);
+  let total = breakdown.reduce((s, b) => s + b.score, 0);
+
+  // FIX #5: la carga glucémica alta limita el techo del puntaje
+  if (totalGL > 30) total = Math.min(total, 40);
+  else if (totalGL > 19) total = Math.min(total, 70);
+
   const label = total >= 80 ? 'Excelente' : total >= 60 ? 'Bueno' : total >= 40 ? 'Mejorable' : 'Débil';
   return { total, label, breakdown };
 }
