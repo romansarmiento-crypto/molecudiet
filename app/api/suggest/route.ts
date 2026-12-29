@@ -45,15 +45,14 @@ async function callGemini(url: string, payload: any, timeoutMs: number) {
   }
 }
 
-function mensajeEspanol(code?: number, status?: string, detalle?: string): string {
-  if (code === 429) return 'Se agotó la cuota gratuita de IA por ahora. Intenta más tarde.';
+function mensajeEspanol(code?: number, status?: string, _detalle?: string): string {
+  if (code === 429) return 'Se agotó la cuota gratuita de IA por ahora. Intenta más tarde o usa el modo sin IA.';
   if (code === 403 || code === 401) return 'La clave de IA no es válida o no tiene permisos. Revisa GEMINI_API_KEY en Vercel.';
-  if (code === 503 || status === 'UNAVAILABLE') return 'La IA de Google está saturada en este momento (503). Espera unos segundos y pulsa Reintentar.';
-  if (code === 404) return 'El modelo de IA no está disponible con tu clave. Reintenta o cambia de modelo en Vercel.';
-  if (code === 504) return 'La IA tardó demasiado en responder (timeout). Intenta de nuevo.';
-  return `No se pudo obtener respuesta de la IA. Detalle: ${detalle || 'desconocido'}`;
+  if (code === 503 || status === 'UNAVAILABLE') return 'La IA está saturada en este momento. Espera unos segundos y pulsa Reintentar, o usa el modo sin IA.';
+  if (code === 404) return 'El modelo de IA no está disponible con tu clave. Reintenta más tarde.';
+  if (code === 504) return 'La IA tardó demasiado en responder. Intenta de nuevo o usa el modo sin IA.';
+  return 'No se pudo contactar con la IA. Reintenta o usa el modo sin IA.';
 }
-
 export async function POST(req: Request) {
   const startedAt = Date.now();
 
@@ -97,12 +96,12 @@ Reglas:
         [
           cleanModel(process.env.GEMINI_MODEL),
           'gemini-3.5-flash-lite',
-          'gemini-3.8-flash',
-          'gemini-2.5-flash',
+          'gemini-3-flash',
+          'gemini-2.5-flash-lite',
+          'gemini-2.0-flash',
         ].filter(Boolean)
       )
     );
-
     const payloadVariants = [
       {
         contents,
