@@ -3,11 +3,8 @@ export type FoodType = 'carb' | 'protein' | 'fat' | 'fiber' | 'veggie' | 'fruit'
 export type BestTime = 'morning' | 'midday' | 'evening' | 'anytime' | 'avoid';
 
 export type BioTag =
-  | 'proteina' | 'fibra' | 'grasa-saludable' | 'omega-3' | 'vitamina-c'
+  | 'proteina' | 'fibra' | 'grasa-saludable' | 'omega-3' | 'vitamina-c' | 'vitamina-a'
   | 'hierro' | 'magnesio' | 'polifenoles' | 'probióticos' | 'sulforafano'
-  | 'beta-glucanos' | 'antocianinas' | 'licopeno' | 'calcio' | 'vitamina-e'
-  | 'potasio' | 'azucar-libre'
-  | 'vitamina-d' | 'vitamina-b12' | 'folato' | 'zinc' | 'selenio' | 'colina' | 'yodo';
 
 export type MolecularData = {
   gi: number;
@@ -53,7 +50,7 @@ const ROWS: Row[] = [
   ['aceite-oliva', 0, 0, 'fat', 'Tomate|Verduras', '', 'En crudo conserva más polifenoles; si cocinas, que no humee.'],
   ['aceite-coco', 0, 0, 'fat', '', '', 'Usa cantidades pequeñas: es grasa saturada.'],
   ['almendras', 15, 22, 'fat', 'Manzana|Yogur griego', '', 'Remojadas 8 h son más digestivas.'],
-  ['nueces', 15, 14, 'fat', 'Manzana|Avena', '', 'Guárdalas en nevera: los omega-3 se oxidan con el calor.'],
+    ['nueces', 15, 14, 'fat', 'Manzana|Avena', '', 'Aportan ALA (omega-3 vegetal, no DHA). Guárdalas en nevera: los omega-3 se oxidan con el calor.'],
   ['mani', 14, 16, 'fat', 'Manzana|Avena', '', 'Tostadas ligeramente mejoran su aroma sin añadir azúcar.'],
   ['mantequilla-mani', 14, 20, 'fat', '', '', 'Elige sin azúcar añadido: solo maní y sal.'],
   ['pistachos', 15, 28, 'fat', '', '', 'Con cáscara: comes más lento y sacia más.'],
@@ -185,9 +182,9 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'queso': ['calcio', 'proteina', 'vitamina-b12'],
   'queso-fresco': ['calcio', 'proteina', 'vitamina-b12'],
   'leche': ['calcio', 'proteina', 'vitamina-b12', 'yodo'],
-  'espinaca': ['hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
-  'acelga': ['hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
-  'kale': ['calcio', 'sulforafano', 'fibra', 'vitamina-c', 'folato'],
+  'espinaca': ['vitamina-a', 'hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
+  'acelga': ['vitamina-a', 'hierro', 'magnesio', 'fibra', 'vitamina-c', 'folato'],
+  'kale': ['vitamina-a', 'calcio', 'sulforafano', 'fibra', 'vitamina-c', 'folato'],
   'brocoli': ['sulforafano', 'fibra', 'vitamina-c', 'folato'],
   'col': ['sulforafano', 'fibra', 'vitamina-c'],
   'coliflor': ['sulforafano', 'fibra', 'vitamina-c'],
@@ -198,8 +195,10 @@ const TAG_OVERRIDES: Record<string, BioTag[]> = {
   'pimiento': ['vitamina-c', 'polifenoles'],
   'pimiento-rojo': ['vitamina-c', 'licopeno'],
   'remolacha': ['folato', 'potasio', 'fibra'],
-  'ahuyama': ['vitamina-c', 'potasio', 'fibra'],
-  'zanahoria': ['vitamina-c', 'fibra'],
+  'ahuyama': ['vitamina-a', 'vitamina-c', 'potasio', 'fibra'],
+  'zanahoria': ['vitamina-a', 'fibra'],
+  'batata': ['vitamina-a', 'fibra', 'potasio'],
+  'batata-morada': ['vitamina-a', 'antocianinas', 'fibra', 'potasio'],
   'lentejas': ['hierro', 'fibra', 'proteina', 'folato', 'potasio'],
   'lentejas-rojas': ['hierro', 'fibra', 'proteina', 'folato', 'potasio'],
   'frijoles-negros': ['fibra', 'proteina', 'hierro', 'folato', 'magnesio'],
@@ -436,7 +435,7 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
     hint: `CG total ≈ ${Math.round(totalGL * 10) / 10}. ${totalGL <= 10 ? 'Baja: excelente.' : totalGL <= 19 ? 'Media: aceptable.' : 'Alta: reduce porciones o añade fibra/grasa.'}`,
   });
 
-  const bioTags: BioTag[] = ['omega-3', 'polifenoles', 'antocianinas', 'sulforafano', 'licopeno', 'probióticos', 'beta-glucanos', 'vitamina-c', 'vitamina-e', 'magnesio', 'hierro', 'calcio', 'vitamina-d', 'vitamina-b12', 'folato', 'zinc', 'selenio', 'colina', 'yodo'];
+  const bioTags: BioTag[] = ['omega-3', 'polifenoles', 'antocianinas', 'sulforafano', 'licopeno', 'probióticos', 'beta-glucanos', 'vitamina-c', 'vitamina-a', 'vitamina-e', 'magnesio', 'hierro', 'calcio', 'vitamina-d', 'vitamina-b12', 'folato', 'zinc', 'selenio', 'colina', 'yodo'];
   const foundTags = new Set<BioTag>();
   for (const i of items) for (const t of i.tags) if (bioTags.includes(t)) foundTags.add(t);
   const bioScore = Math.min(15, foundTags.size * 3);
@@ -711,7 +710,7 @@ export const PROFILES: Profile[] = [
     description: 'Prioriza omega-3, polifenoles y antioxidantes para reducir la inflamación crónica.',
     prioritize: ['omega-3', 'polifenoles', 'antocianinas', 'vitamina-c', 'vitamina-e', 'sulforafano'],
     tips: [
-      'El omega-3 (salmón, sardina, nueces, chía) reduce marcadores inflamatorios.',
+      'El omega-3 (EPA/DHA de salmón y sardina; ALA de nueces, chía y linaza) ayuda a reducir marcadores inflamatorios.',
       'Los polifenoles del aceite de oliva virgen extra y las frutas del bosque son potentes antiinflamatorios.',
       'El sulforafano del brócoli activa la vía Nrf2 y reduce el estrés oxidativo.',
     ],
@@ -722,7 +721,7 @@ export const PROFILES: Profile[] = [
     description: 'Prioriza omega-3, polifenoles, colina y antioxidantes.',
     prioritize: ['omega-3', 'polifenoles', 'antocianinas', 'colina', 'vitamina-e'],
     tips: [
-      'El omega-3 DHA (salmón, sardina, nueces, chía) es clave para el cerebro.',
+      'El DHA (salmón, sardina, algas) es clave para el cerebro. Las nueces, la chía y la linaza aportan ALA, que el cuerpo convierte a DHA de forma limitada (~5-10%).',
       'Los polifenoles (arándanos, té verde, aceite de oliva) reducen el estrés oxidativo neuronal.',
       'La colina (huevo, soya, garbanzos) es precursora de acetilcolina.',
     ],
@@ -787,7 +786,7 @@ export const PROFILES: Profile[] = [
 ];
 
 export const ALL_TAGS: BioTag[] = [
-  'proteina', 'fibra', 'grasa-saludable', 'omega-3', 'vitamina-c',
+  'proteina', 'fibra', 'grasa-saludable', 'omega-3', 'vitamina-c', 'vitamina-a',
   'hierro', 'magnesio', 'polifenoles', 'probióticos', 'sulforafano',
   'beta-glucanos', 'antocianinas', 'licopeno', 'calcio', 'vitamina-e',
   'potasio', 'vitamina-d', 'vitamina-b12', 'folato', 'zinc', 'selenio', 'colina', 'yodo',
@@ -799,6 +798,7 @@ export const TAG_LABELS: Record<BioTag, string> = {
   'grasa-saludable': 'Grasa saludable',
   'omega-3': 'Omega-3',
   'vitamina-c': 'Vitamina C',
+  'vitamina-a': 'Vitamina A',
   'hierro': 'Hierro',
   'magnesio': 'Magnesio',
   'polifenoles': 'Polifenoles',
