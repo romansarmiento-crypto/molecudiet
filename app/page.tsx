@@ -367,7 +367,7 @@ export default function MolecuDiet() {
   const handleLoadPlate = (saved: SavedPlate) => { setPlateA(saved.items.map((it) => ({ ...it }))); setCompareMode(false); setEditing('A'); };
   const handleDeletePlate = (id: string) => { const next = savedPlates.filter((p) => p.id !== id); setSavedPlates(next); persistSavedPlates(next); };
 
-  const searchWithAI = async (term: string) => {
+   const searchWithAI = async (term: string) => {
     const key = normalize(term);
     if (!key || aiLoading) return;
     setAiError(null); setShowSuggestions(false);
@@ -383,11 +383,8 @@ export default function MolecuDiet() {
       try { data = JSON.parse(text); } catch { data = { error: `Respuesta inválida (HTTP ${res.status})` }; }
       if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
       const food = data as Food;
-      if (!FOODS.some((f) => f.id === food.id)) {
-  FOODS.push(food); // registro en runtime; el prefijo 'ai-' evita colisiones
-}
-aiCache.current.set(key, food);
-addToPlate(food);
+      if (!FOODS.some((f) => f.id === food.id)) FOODS.push(food);
+      aiCache.current.set(key, food); addToPlate(food);
     } catch (e: any) {
       if (e?.name === 'AbortError') setAiError('La búsqueda tardó demasiado. Intenta de nuevo.');
       else setAiError(e?.message || 'No se pudo buscar con IA');
