@@ -1717,7 +1717,10 @@ export default function MolecuDiet() {
             </div>
             <span className="text-sm font-bold text-slate-700">MolecuDiet</span>
           </div>
-          <p className="mt-2 text-xs text-slate-500">Prototipo educativo · No sustituye consejo médico</p>
+          <p className="mt-2 text-xs text-slate-500">
+            Prototipo educativo · No sustituye consejo médico ·{' '}
+            <a href="/privacidad" className="underline hover:text-slate-700">Privacidad</a>
+          </p>
         </div>
       </footer>
     </div>
