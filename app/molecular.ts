@@ -406,7 +406,7 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
     hint: hasProtein ? 'Presente: ralentiza el vaciamiento gástrico.' : 'Añade proteína (huevo, pollo, tofu, legumbres).',
   });
 
-  const hasFat = items.some((i) => i.type === 'fat' || i.tags.includes('grasa-saludable'));
+    const hasFat = items.some((i) => i.type === 'fat' || i.tags.includes('grasa-saludable') || i.tags.includes('omega-3'));
   const fatScore = hasFat ? 20 : 0;
   breakdown.push({
     label: 'Grasa saludable',
