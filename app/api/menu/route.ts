@@ -45,6 +45,15 @@ async function callGemini(url: string, payload: any, timeoutMs: number) {
   }
 }
 
+function mensajeEspanol(code?: number, status?: string, detalle?: string): string {
+  if (code === 429) return 'Se agotó la cuota gratuita de IA por ahora. Intenta más tarde.';
+  if (code === 403 || code === 401) return 'La clave de IA no es válida o no tiene permisos. Revisa GEMINI_API_KEY en Vercel.';
+  if (code === 503 || status === 'UNAVAILABLE') return 'La IA de Google está saturada en este momento (503). Espera unos segundos y pulsa Reintentar.';
+  if (code === 404) return 'El modelo de IA no está disponible con tu clave. Reintenta o cambia de modelo en Vercel.';
+  if (code === 504) return 'La IA tardó demasiado en responder (timeout). Intenta de nuevo.';
+  return `No se pudo generar el menú. Detalle: ${detalle || 'desconocido'}`;
+}
+
 export async function POST(req: Request) {
   const startedAt = Date.now();
 
@@ -65,7 +74,7 @@ export async function POST(req: Request) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
-        { error: 'Falta GEMINI_API_KEY en Vercel. Settings → Environment Variables y luego Redeploy.' },
+        { error: 'Falta GEMINI_API_KEY en Vercel. Ve a Settings → Environment Variables, agrégala y luego haz Redeploy.' },
         { status: 500 }
       );
     }
@@ -170,21 +179,9 @@ Reglas:
     }
 
     if (!rawText) {
-      const saturated = lastCode === 503 || lastStatus === 'UNAVAILABLE';
-      const quota = lastCode === 429;
-      const auth = lastCode === 403 || lastCode === 401;
-
-      const friendly = quota
-        ? 'Se agotó la cuota gratuita de IA por hoy. Intenta más tarde.'
-        : auth
-        ? 'La clave de Gemini no es válida o no tiene permisos.'
-        : saturated
-        ? 'La IA de Google está saturada (503). Espera unos segundos y pulsa Reintentar.'
-        : `No se pudo generar el menú. Detalle: ${lastError || 'desconocido'}`;
-
       return NextResponse.json(
-        { error: friendly, detail: lastError, code: lastCode },
-        { status: saturated ? 503 : quota ? 429 : 502 }
+        { error: mensajeEspanol(lastCode, lastStatus, lastError), detail: lastError, code: lastCode },
+        { status: lastCode === 503 ? 503 : lastCode === 429 ? 429 : 502 }
       );
     }
 
@@ -194,7 +191,7 @@ Reglas:
     } catch {
       const match = rawText.match(/\{[\s\S]*\}/);
       if (!match) {
-        return NextResponse.json({ error: 'La IA no devolvió JSON válido.' }, { status: 502 });
+        return NextResponse.json({ error: 'La IA no devolvió un JSON válido.' }, { status: 502 });
       }
       try {
         parsed = JSON.parse(match[0]);
