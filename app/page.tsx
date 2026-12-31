@@ -12,6 +12,7 @@ import {
   type SavedPlate,
 } from './storage';
 import { LESSONS, LESSON_CATEGORIES, type LessonCategory } from './lessons';
+import { SOURCES, sourceUrl } from './sources';
 import { MAIN_CATEGORIES, NUTRIENT_DATA, type MainCategoryId } from './nutrition';
 import { IconSearch, IconFlask, IconPlate, IconTraffic, IconSparkles, IconRobot, IconCart, IconBook } from './components/Icons';
 import { GlucoseChart, GlucoseCompareChart } from './components/Charts';
@@ -1875,7 +1876,7 @@ function MolecuDiet() {
               })}
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
+                     <div className="grid gap-3 md:grid-cols-2">
               {LESSONS.filter((l) => lessonCat === 'todas' || l.category === lessonCat).map((lesson) => (
                 <details key={lesson.id} className="group rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
                   <summary className="flex cursor-pointer list-none items-start gap-3 select-none">
@@ -1895,6 +1896,41 @@ function MolecuDiet() {
                   </div>
                 </details>
               ))}
+            </div>
+
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-bold text-slate-800 select-none">
+                  <span>📚 Fuentes y referencias ({SOURCES.length})</span>
+                  <span className="text-slate-400 transition group-open:rotate-180">▾</span>
+                </summary>
+                <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">⚠️ Aviso de revisión</p>
+                    <p className="mt-1 text-xs leading-relaxed text-amber-800">
+                      Las fuentes son papers reales y verificables, pero las <span className="font-semibold">cifras concretas</span> de la app (&quot;baja 30-40 %&quot;, &quot;hasta 25 %&quot;, &quot;2-3 veces&quot;) deben ser verificadas contra el paper citado. El contenido está pendiente de revisión por un nutricionista colegiado antes de usarse como referencia clínica.
+                    </p>
+                  </div>
+                  <ul className="space-y-3">
+                    {SOURCES.map((s) => (
+                      <li key={s.id} className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3">
+                        <p className="text-xs font-semibold text-slate-800">{s.authors} ({s.year})</p>
+                        <p className="mt-0.5 text-xs italic text-slate-700">{s.title}</p>
+                        <p className="mt-0.5 text-[11px] text-slate-500">{s.journal}</p>
+                        <p className="mt-2 text-[11px] text-slate-600"><span className="font-semibold text-slate-700">Respalda:</span> {s.supports}</p>
+                        <a
+                          href={sourceUrl(s)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1.5 inline-block text-[11px] font-semibold text-emerald-700 underline hover:text-emerald-800"
+                        >
+                          Buscar en PubMed →
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
             </div>
           </section>
         )}
