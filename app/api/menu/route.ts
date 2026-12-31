@@ -61,6 +61,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const foods = body?.foods;
     const includeRecipes = Boolean(body?.includeRecipes);
+    const profile = body?.profile;
 
     if (!Array.isArray(foods) || foods.length === 0) {
       return NextResponse.json({ error: 'Debes agregar al menos un alimento.' }, { status: 400 });
@@ -85,6 +86,10 @@ export async function POST(req: Request) {
 
     const ingredientsRule = `Incluye SIEMPRE en cada comida un campo "ingredients" con un array de 2 a 6 nombres de alimentos principales en español (solo el nombre del alimento, sin cantidades, sin marcas, sin frases).`;
 
+    const profileBlock = profile && profile.name
+      ? `\n\nPERFIL METABÓLICO DEL USUARIO:\n- Nombre: ${profile.name}\n${profile.description ? `- Descripción: ${profile.description}\n` : ''}${Array.isArray(profile.prioritize) && profile.prioritize.length ? `- Bioactivos prioritarios: ${profile.prioritize.join(', ')}\n` : ''}${Array.isArray(profile.tips) && profile.tips.length ? `- Consejos: ${profile.tips.join(' ')}\n` : ''}${profile.caution ? `- Precaución: ${profile.caution}\n` : ''}Ten en cuenta este perfil al generar el menú: prioriza alimentos ricos en los bioactivos prioritarios y respeta las precauciones.`
+      : '';
+
     const shape = includeRecipes
       ? `{
   "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji", "ingredients": ["ingrediente 1", "ingrediente 2"], "recipe": ["paso 1", "paso 2", "paso 3"] },
@@ -100,7 +105,7 @@ export async function POST(req: Request) {
     const prompt = `Eres un experto en nutrición molecular. Genera un menú diario (desayuno, almuerzo y cena) que use como base o acompañamiento estos alimentos del usuario: ${list.join(', ')}.
 Cada comida debe seguir el principio molecular: proteína + grasa saludable + carbohidrato inteligente + fibra.
 Devuelve EXCLUSIVAMENTE un JSON válido (sin markdown, sin texto extra) con esta forma exacta:
-${shape}
+${shape}${profileBlock}
 Reglas:
 - Usa los alimentos indicados por el usuario en al menos una comida (idealmente en varias).
 - Si el usuario da alimentos que no combinan entre sí, acompáñalos con proteína/grasa/fibra para aplanar la glucosa.
