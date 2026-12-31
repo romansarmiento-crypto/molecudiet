@@ -120,7 +120,7 @@ function estimatePeak(plate: PlateItem[]): number {
     mol.tags.forEach((t) => tags.add(t));
   }
   const hasProtein = types.includes('protein') || tags.has('proteina');
-  const hasFat = types.includes('fat') || tags.has('grasa-saludable');
+  const hasFat = types.includes('fat') || tags.has('grasa-saludable') || tags.has('omega-3');
   const hasFiber = types.includes('fiber') || types.includes('veggie') || types.includes('fruit') || tags.has('fibra');
   const basePeak = Math.min(100, totalGL * 2.5 + maxGI * 0.3);
   let buffer = 0;
@@ -405,7 +405,11 @@ function MolecuDiet() {
     applyToActive(() => items);
   };
 
-  const startCompare = () => { setPlateB(plateA.map((p) => ({ ...p }))); setEditing('B'); setCompareMode(true); };
+  const startCompare = () => {
+    if (plateB.length === 0) setPlateB(plateA.map((p) => ({ ...p })));
+    setEditing('B');
+    setCompareMode(true);
+  };
   const exitCompare = () => { setCompareMode(false); setEditing('A'); };
   const applyB = () => { setPlateA(plateB.map((p) => ({ ...p }))); setCompareMode(false); setEditing('A'); };
 
