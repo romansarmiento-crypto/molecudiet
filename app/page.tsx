@@ -567,6 +567,44 @@ export default function MolecuDiet() {
 
   const currentProfile = profile ? PROFILES.find((x) => x.id === profile) || null : null;
 
+  // Fix #10 (parte 2): alertas dinámicas según perfil metabólico
+  const profileWarnings: string[] = [];
+  if (currentProfile && plateFoods.length > 0) {
+    const ids = new Set(plateFoods.map((f) => f.id));
+    const tagSet = new Set(plateTags);
+    if (currentProfile.id === 'diabetes2' && tagSet.has('azucar-libre')) {
+      profileWarnings.push('Tu perfil de diabetes sugiere evitar azúcares libres. El plato contiene ultraprocesados: considera reemplazarlos o reducir la porción.');
+    }
+    if (currentProfile.id === 'embarazo') {
+      if (ids.has('huevo')) profileWarnings.push('En embarazo, cocina el huevo hasta que clara y yema estén firmes.');
+      if (ids.has('cerveza')) profileWarnings.push('En embarazo, evita el alcohol por completo.');
+    }
+    if (currentProfile.id === 'lactosa') {
+      const dairy = ['leche', 'yogur-griego', 'yogur-natural', 'kefir', 'queso', 'queso-fresco'];
+      const found = dairy.filter((d) => ids.has(d));
+      if (found.length > 0) {
+        profileWarnings.push(`El plato contiene ${found.length} lácteo(s). Si tu intolerancia es severa, elige versiones sin lactosa o fermentadas.`);
+      }
+    }
+    if (currentProfile.id === 'vegano') {
+      const animal = ['huevo', 'pollo', 'pavo', 'carne-res', 'cerdo', 'cordero', 'salmon', 'atun', 'sardina', 'trucha', 'tilapia', 'pescado-blanco', 'camarones', 'jamon', 'chorizo', 'leche', 'yogur-griego', 'yogur-natural', 'kefir', 'queso', 'queso-fresco', 'mantequilla', 'cerveza'];
+      const found = animal.filter((d) => ids.has(d));
+      if (found.length > 0) {
+        profileWarnings.push(`El plato contiene ${found.length} producto(s) de origen animal. Si sigues dieta vegana, reemplázalos por alternativas vegetales.`);
+      }
+    }
+    if (currentProfile.id === 'hipertension' && plateTypes.includes('ultra')) {
+      const ultraCount = plateFoods.filter((f) => getMolecular(f.id, f.semaforo).type === 'ultra').length;
+      profileWarnings.push(`El plato contiene ${ultraCount} ultraprocesado(s) con alto sodio. Reduce la porción o reemplaza por opciones frescas.`);
+    }
+    if (currentProfile.id === 'higado' && (ids.has('refresco') || ids.has('jugo-naranja'))) {
+      profileWarnings.push('La fructosa líquida de jugos y refrescos estimula la grasa hepática. Mejor la fruta entera.');
+    }
+    if (currentProfile.id === 'ayuno' && tagSet.has('azucar-libre')) {
+      profileWarnings.push('Los azúcares libres rompen el ayuno. Considera romperlo con proteína o grasa saludable.');
+    }
+  }
+
   const handleSuggest = () => {
     const data = {
       sex: bioSex,
@@ -1239,6 +1277,22 @@ export default function MolecuDiet() {
             {!compareMode && plate.length > 0 && (
               <div className="animate-slide-up space-y-4">
                 <h3 className="text-xl font-bold text-slate-900">Análisis del plato</h3>
+
+                {profileWarnings.length > 0 && (
+                  <div className="rounded-3xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
+                      ⚠️ Alertas para tu perfil{currentProfile ? ` (${currentProfile.name})` : ''}
+                    </p>
+                    <ul className="mt-2 space-y-1.5 text-xs text-amber-900">
+                      {profileWarnings.map((w, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                          <span>{w}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {isSingle && singleFood && singleMol ? (
                   <div className="grid gap-4 md:grid-cols-2">
