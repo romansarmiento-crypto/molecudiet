@@ -456,9 +456,9 @@ export default function MolecuDiet() {
       const mol = getMolecular(p.foodId, food.semaforo);
       return { id: food.id, type: mol.type, gi: mol.gi, carbs: mol.carbs, portion: p.portion, semaforo: food.semaforo, tags: mol.tags };
     }).filter((x): x is NonNullable<typeof x> => Boolean(x));
-    return computePlateScore(items);
-  }, [plate]);
-
+    const prof = profile ? PROFILES.find((x) => x.id === profile) || null : null;
+    return computePlateScore(items, prof);
+  }, [plate, profile]);
   const crono = useMemo(() => plate.length === 0 ? null : plateBestTime(plate), [plate]);
 
   const allSynergies = plateFoods.flatMap((f) => { const m = getMolecular(f.id, f.semaforo); return (m.synergies || []).map((s) => ({ food: f.name, text: s })); });
