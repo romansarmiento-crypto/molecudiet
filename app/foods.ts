@@ -12,7 +12,7 @@ export type Food = {
   molecularTip: string;
 };
 
-export type Meal = { name: string; desc: string; emoji: string; recipe?: string[] };
+export type Meal = { name: string; desc: string; emoji: string; recipe?: string[]; ingredients?: string[] };
 
 const RAW: [string, string, string, string, Semaforo, string, string[], string, string][] = [
   // ─── VERDURAS ───
@@ -243,6 +243,33 @@ export const DINNERS: Meal[] = [
 ];
 
 // Fix #20: bioactivos principales de cada menú (para filtrar por perfil metabólico)
+// Fix #19: ingredientes de cada menú predefinido (para pasar a lista de compras)
+export const MEAL_INGREDIENTS: Record<string, string[]> = {
+  // Desayunos
+  'Huevos revueltos con aguacate y pan integral': ['huevo', 'aguacate', 'pan integral'],
+  'Yogur griego con nueces, chía y arándanos': ['yogur griego', 'nueces', 'chía', 'arándanos'],
+  'Avena con leche, almendras y fresas': ['avena', 'leche', 'almendras', 'fresas'],
+  'Tostada integral con salmón ahumado y aguacate': ['pan integral', 'salmón', 'aguacate'],
+  'Omelette de espinaca con queso y tomate': ['huevo', 'espinaca', 'queso', 'tomate'],
+  // Almuerzos
+  'Salmón a la plancha con quinoa y brócoli': ['salmón', 'quinoa', 'brócoli'],
+  'Pollo con ensalada de aguacate y garbanzos': ['pollo', 'aguacate', 'garbanzos'],
+  'Tacos de frijoles con guacamole y pico de gallo': ['frijoles', 'aguacate', 'tomate', 'cebolla'],
+  'Bowl de arroz integral con tofu y verduras': ['arroz integral', 'tofu', 'brócoli'],
+  'Lentejas guisadas con arroz integral y ensalada': ['lentejas', 'arroz integral'],
+  // Cenas
+  'Pescado blanco con espinacas salteadas y batata': ['pescado blanco', 'espinaca', 'batata'],
+  'Tofu salteado con verduras y arroz integral': ['tofu', 'arroz integral'],
+  'Omelette de champiñones con ensalada verde': ['huevo', 'champiñones', 'lechuga'],
+  'Pechuga de pavo con puré de coliflor y brócoli': ['pavo', 'coliflor', 'brócoli'],
+  'Ensalada tibia de quinoa, aguacate y huevo': ['quinoa', 'aguacate', 'huevo'],
+};
+
+// Hidratar los menús predefinidos con sus ingredientes
+BREAKFASTS.forEach((m) => { m.ingredients = MEAL_INGREDIENTS[m.name]; });
+LUNCHES.forEach((m) => { m.ingredients = MEAL_INGREDIENTS[m.name]; });
+DINNERS.forEach((m) => { m.ingredients = MEAL_INGREDIENTS[m.name]; });
+
 export const MEAL_BIO_TAGS: Record<string, string[]> = {
   // Desayunos
   'Huevos revueltos con aguacate y pan integral': ['proteina', 'grasa-saludable', 'fibra', 'colina', 'potasio'],
