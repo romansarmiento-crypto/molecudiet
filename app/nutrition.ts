@@ -235,3 +235,48 @@ export const NUTRIENT_DATA: Record<string, NutrientAmount> = {
   'esparragos': { fiberG: 2.1 },
   'repollitos-bruselas': { fiberG: 3.8 },
 };
+
+// Fix #8a: estado del peso (crudo/en seco vs cocido) de cada alimento.
+// Los valores nutricionales de NUTRIENT_DATA y ROWS están en la base que dice este mapa.
+// ⚠️ Pendiente de revisión por nutricionista (#8b): validar que cada alimento esté
+// en la base declarada y unificar a una base común (cocido) si hace falta.
+export type WeightState = 'raw' | 'cooked';
+
+export const WEIGHT_STATE: Record<string, WeightState> = {
+  // En seco (valores nutricionales se refieren al alimento seco/crudo)
+  'avena': 'raw',
+  // Cocidos (valores nutricionales se refieren al alimento ya cocido)
+  'arroz-blanco': 'cooked',
+  'arroz-integral': 'cooked',
+  'arroz-jazmin': 'cooked',
+  'arroz-negro': 'cooked',
+  'arroz-basmati': 'cooked',
+  'arroz-rojo': 'cooked',
+  'lentejas': 'cooked',
+  'lentejas-rojas': 'cooked',
+  'frijoles-negros': 'cooked',
+  'frijoles-rojos': 'cooked',
+  'frijoles-pintos': 'cooked',
+  'garbanzos': 'cooked',
+  'habas': 'cooked',
+  'arvejas': 'cooked',
+  'pasta': 'cooked',
+  'pasta-integral': 'cooked',
+  'quinoa': 'cooked',
+  'amaranto': 'cooked',
+  'cebada': 'cooked',
+  'cuscus': 'cooked',
+  'papa': 'cooked',
+  'batata': 'cooked',
+  'batata-morada': 'cooked',
+  'yuca': 'cooked',
+  'name': 'cooked',
+  'arracacha': 'cooked',
+  'malanga': 'cooked',
+  'maiz-tierno': 'cooked',
+  'platano-verde': 'cooked',
+};
+
+export function getWeightState(foodId: string): WeightState | undefined {
+  return WEIGHT_STATE[foodId];
+}
