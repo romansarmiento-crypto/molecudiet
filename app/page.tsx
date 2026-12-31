@@ -308,7 +308,7 @@ function MolecuDiet() {
   const [savedPlates, setSavedPlates] = useState<SavedPlate[]>([]);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
-  const [shoppingSource, setShoppingSource] = useState<string>('');
+  const [shoppingSourcesSelected, setShoppingSourcesSelected] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [lessonCat, setLessonCat] = useState<LessonCategory | 'todas'>('todas');
 
@@ -495,31 +495,42 @@ function MolecuDiet() {
 
   useEffect(() => {
     if (shoppingSources.length === 0) return;
-    if (!shoppingSources.some((s) => s.id === shoppingSource)) setShoppingSource(shoppingSources[0].id);
-  }, [shoppingSources, shoppingSource]);
+    const valid = shoppingSourcesSelected.filter((id) => shoppingSources.some((s) => s.id === id));
+    if (valid.length === 0) {
+      setShoppingSourcesSelected([shoppingSources[0].id]);
+    } else if (valid.length !== shoppingSourcesSelected.length) {
+      setShoppingSourcesSelected(valid);
+    }
+  }, [shoppingSources, shoppingSourcesSelected]);
 
-  const shoppingList = useMemo(() => {
-    const source = shoppingSources.find((s) => s.id === shoppingSource) || shoppingSources[0];
-    if (!source) return [];
-    const groups = new Map<string, { food: Food; portion: number }[]>();
-    for (const item of source.items) {
-      const food = FOODS.find((f) => f.id === item.foodId);
-      if (!food) continue;
-      const mol = getMolecular(food.id, food.semaforo);
-      const g = shoppingGroup(food.category, mol.type);
-      const arr = groups.get(g) || [];
-      arr.push({ food, portion: item.portion });
-      groups.set(g, arr);
+    const shoppingList = useMemo(() => {
+    const selected = shoppingSources.filter((s) => shoppingSourcesSelected.includes(s.id));
+    const activeSources = selected.length > 0 ? selected : (shoppingSources.length > 0 ? [shoppingSources[0]] : []);
+    if (activeSources.length === 0) return [];
+    const groups = new Map<string, Map<string, { food: Food; portion: number }>>();
+    for (const source of activeSources) {
+      for (const item of source.items) {
+        const food = FOODS.find((f) => f.id === item.foodId);
+        if (!food) continue;
+        const mol = getMolecular(food.id, food.semaforo);
+        const g = shoppingGroup(food.category, mol.type);
+        if (!groups.has(g)) groups.set(g, new Map());
+        const groupMap = groups.get(g)!;
+        const existing = groupMap.get(food.id);
+        if (existing) existing.portion += item.portion;
+        else groupMap.set(food.id, { food, portion: item.portion });
+      }
     }
     const result: { group: string; items: { food: Food; portion: number }[] }[] = [];
     for (const g of SHOPPING_ORDER) {
-      if (groups.has(g)) result.push({ group: g, items: groups.get(g)! });
+      const groupMap = groups.get(g);
+      if (groupMap) result.push({ group: g, items: Array.from(groupMap.values()) });
     }
-    groups.forEach((items, g) => {
-      if (!SHOPPING_ORDER.includes(g)) result.push({ group: g, items });
+    groups.forEach((groupMap, g) => {
+      if (!SHOPPING_ORDER.includes(g)) result.push({ group: g, items: Array.from(groupMap.values()) });
     });
     return result;
-  }, [shoppingSources, shoppingSource]);
+  }, [shoppingSources, shoppingSourcesSelected]);
 
   const shoppingText = useMemo(() => {
     const lines: string[] = ['Lista de compras · MolecuDiet', ''];
@@ -622,7 +633,7 @@ function MolecuDiet() {
     const next = [newSaved, ...savedPlates].slice(0, 30);
     setSavedPlates(next);
     persistSavedPlates(next);
-    setShoppingSource(newSaved.id);
+    setShoppingSourcesSelected([newSaved.id]);
     setTab('compras');
   };
 
@@ -1772,16 +1783,35 @@ function MolecuDiet() {
             ) : (
               <>
                 <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Fuente</label>
-                  <select
-                    value={shoppingSource}
-                    onChange={(e) => setShoppingSource(e.target.value)}
-                    className="mt-2 w-full max-w-md rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm outline-none transition focus:border-transparent focus:ring-2 focus:ring-emerald-400"
-                  >
-                    {shoppingSources.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
-                  </select>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Fuentes ({shoppingSourcesSelected.length} seleccionada{shoppingSourcesSelected.length === 1 ? '' : 's'})
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {shoppingSources.map((s) => {
+                      const checked = shoppingSourcesSelected.includes(s.id);
+                      return (
+                        <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm transition hover:border-emerald-300">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setShoppingSourcesSelected((prev) => prev.includes(s.id) ? prev : [...prev, s.id]);
+                              } else {
+                                setShoppingSourcesSelected((prev) => prev.filter((id) => id !== s.id));
+                              }
+                            }}
+                            className="h-4 w-4 accent-emerald-600"
+                          />
+                          <span className="font-medium text-slate-700">{s.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-[11px] text-slate-400">
+                    Marca una o varias fuentes. Las porciones del mismo alimento se suman en la lista.
+                  </p>
                 </div>
-
                 <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
