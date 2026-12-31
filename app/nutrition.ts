@@ -244,8 +244,10 @@ export type WeightState = 'raw' | 'cooked';
 
 export const WEIGHT_STATE: Record<string, WeightState> = {
   // En seco (valores nutricionales se refieren al alimento seco/crudo)
-  'avena': 'raw',
+  'granola': 'raw',
+  'cereal-azucarado': 'raw',
   // Cocidos (valores nutricionales se refieren al alimento ya cocido)
+  'avena': 'cooked',
   'arroz-blanco': 'cooked',
   'arroz-integral': 'cooked',
   'arroz-jazmin': 'cooked',
