@@ -1,6 +1,6 @@
 'use client';
 import { useState, useMemo, useRef, useEffect, type ReactNode } from 'react';
-import { FOODS, SEMAFORO_DATA, BREAKFASTS, LUNCHES, DINNERS, type Food, type Semaforo, type Meal } from './foods';
+import { FOODS, SEMAFORO_DATA, BREAKFASTS, LUNCHES, DINNERS, MEAL_BIO_TAGS, type Food, type Semaforo, type Meal } from './foods';
 import {
   getMolecular, plateBalance, getBestTime, computePlateScore,
   PROFILES, PROFILE_CATEGORIES, ALL_TAGS, TAG_LABELS,
@@ -544,8 +544,17 @@ export default function MolecuDiet() {
   const generateMenu = async () => {
     setMenuError(null);
     if (menuMode === 'auto') {
+      const prof = profile ? PROFILES.find((x) => x.id === profile) || null : null;
+      const compatible = (arr: Meal[]): Meal[] => {
+        if (!prof || prof.prioritize.length === 0) return arr;
+        const matched = arr.filter((m) => {
+          const tags = MEAL_BIO_TAGS[m.name] || [];
+          return tags.some((t) => prof.prioritize.includes(t as BioTag));
+        });
+        return matched.length > 0 ? matched : arr;
+      };
       const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
-      setMenu({ breakfast: pick(BREAKFASTS), lunch: pick(LUNCHES), dinner: pick(DINNERS) });
+      setMenu({ breakfast: pick(compatible(BREAKFASTS)), lunch: pick(compatible(LUNCHES)), dinner: pick(compatible(DINNERS)) });
       setMenuSource(null); return;
     }
     if (ingredients.length === 0) { setMenuError('Agrega al menos un alimento para generar el menú.'); return; }
