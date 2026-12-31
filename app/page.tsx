@@ -14,6 +14,7 @@ import { LESSONS, LESSON_CATEGORIES, type LessonCategory } from './lessons';
 import { MAIN_CATEGORIES, NUTRIENT_DATA, type MainCategoryId } from './nutrition';
 import { IconSearch, IconFlask, IconPlate, IconTraffic, IconSparkles, IconRobot, IconCart, IconBook } from './components/Icons';
 import { GlucoseChart, GlucoseCompareChart } from './components/Charts';
+import { getPortionMeta } from './portions';
 
 const normalize = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -376,7 +377,7 @@ export default function MolecuDiet() {
     applyToActive((prev) => {
       if (prev.length >= MAX_PLATE_ITEMS) return prev;
       if (prev.some((p) => p.foodId === food.id)) return prev;
-      return [...prev, { foodId: food.id, portion: 100 }];
+      return [...prev, { foodId: food.id, portion: getPortionMeta(food.id).defaultG }];
     });
     setQuery(''); setShowSuggestions(false); setAiError(null);
   };
@@ -388,7 +389,7 @@ export default function MolecuDiet() {
   const addPreset = (ids: string[]) => {
     const items: PlateItem[] = [];
     for (const id of ids) {
-      if (FOODS.find((f) => f.id === id) && items.length < MAX_PLATE_ITEMS && !items.some((x) => x.foodId === id)) items.push({ foodId: id, portion: 100 });
+      if (FOODS.find((f) => f.id === id) && items.length < MAX_PLATE_ITEMS && !items.some((x) => x.foodId === id)) items.push({ foodId: id, portion: getPortionMeta(id).defaultG });
     }
     applyToActive(() => items);
   };
@@ -1143,16 +1144,24 @@ export default function MolecuDiet() {
                           <div className="mt-2 flex items-center gap-3">
                             <input
                               type="range"
-                              min={30}
-                              max={300}
-                              step={10}
+                              min={getPortionMeta(food.id).min}
+                              max={getPortionMeta(food.id).max}
+                              step={getPortionMeta(food.id).step}
                               value={item.portion}
                               onChange={(e) => updatePortion(idx, Number(e.target.value))}
                               aria-label={`Porción de ${food.name} en gramos`}
                               aria-valuetext={`${item.portion} gramos`}
                               className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-slate-200 accent-emerald-500"
                             />
-                            <span className="w-12 text-right text-xs font-medium tabular-nums text-slate-600">{item.portion} g</span>
+                            <span className="w-20 text-right text-xs font-medium tabular-nums text-slate-600">
+                              {item.portion} g
+                              {(() => {
+                                const m = getPortionMeta(food.id);
+                                if (m.unit === 'g' || m.unit === 'porción') return null;
+                                const n = Math.round((item.portion / m.defaultG) * 10) / 10;
+                                return <span className="block text-[10px] leading-tight text-slate-400">≈ {n} {m.unit}</span>;
+                              })()}
+                            </span>
                           </div>
                         </div>
                       );
