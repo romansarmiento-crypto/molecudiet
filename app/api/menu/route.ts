@@ -87,8 +87,6 @@ export async function POST(req: Request) {
 
     const shape = includeRecipes
       ? `{
-    const shape = includeRecipes
-      ? `{
   "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji", "ingredients": ["ingrediente 1", "ingrediente 2"], "recipe": ["paso 1", "paso 2", "paso 3"] },
   "lunch": { "name": "...", "desc": "...", "emoji": "...", "ingredients": ["..."], "recipe": ["..."] },
   "dinner": { "name": "...", "desc": "...", "emoji": "...", "ingredients": ["..."], "recipe": ["..."] }
