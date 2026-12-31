@@ -1,5 +1,6 @@
 'use client';
-import { useState, useMemo, useRef, useEffect, type ReactNode } from 'react';
+import { useState, useMemo, useRef, useEffect, Suspense, type ReactNode } from 'react';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { FOODS, SEMAFORO_DATA, BREAKFASTS, LUNCHES, DINNERS, MEAL_BIO_TAGS, type Food, type Semaforo, type Meal } from './foods';
 import {
   getMolecular, plateBalance, getBestTime, computePlateScore,
@@ -259,8 +260,17 @@ function SectionHero({ eyebrow, title, children, accent = 'emerald' }: { eyebrow
   );
 }
 
-export default function MolecuDiet() {
-  const [tab, setTab] = useState<'calc' | 'menu' | 'compras' | 'aprende'>('calc');
+function MolecuDiet() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tabParam = searchParams.get('tab');
+  const tab: 'calc' | 'menu' | 'compras' | 'aprende' =
+    tabParam === 'menu' || tabParam === 'compras' || tabParam === 'aprende' ? tabParam : 'calc';
+  const setTab = (t: 'calc' | 'menu' | 'compras' | 'aprende') => {
+    if (t === tab) return;
+    router.push(`${pathname}?tab=${t}`, { scroll: false });
+  };
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -1860,7 +1870,15 @@ export default function MolecuDiet() {
             <a href="/privacidad" className="underline hover:text-slate-700">Privacidad</a>
           </p>
         </div>
-      </footer>
+            </footer>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={null}>
+      <MolecuDiet />
+    </Suspense>
   );
 }
