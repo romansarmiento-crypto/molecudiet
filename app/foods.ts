@@ -241,3 +241,25 @@ export const DINNERS: Meal[] = [
   { name:'Pechuga de pavo con puré de coliflor y brócoli', desc:'Proteína magra + fibra + sulforafano', emoji:'🦃', recipe:['Cocina la coliflor al vapor y haz puré con aceite de oliva.','Cocina el brócoli al vapor.','Asa la pechuga de pavo con especias.','Sirve el pavo con el puré y el brócoli.'] },
   { name:'Ensalada tibia de quinoa, aguacate y huevo', desc:'Proteína completa + grasa + fibra', emoji:'🥗', recipe:['Cocina la quinoa y deja templar.','Cocina el huevo (duro o poché) al gusto.','Mezcla quinoa, aguacate y hojas verdes.','Coloca el huevo encima y aliña con aceite de oliva y limón.'] },
 ];
+
+// Fix #20: bioactivos principales de cada menú (para filtrar por perfil metabólico)
+export const MEAL_BIO_TAGS: Record<string, string[]> = {
+  // Desayunos
+  'Huevos revueltos con aguacate y pan integral': ['proteina', 'grasa-saludable', 'fibra', 'colina', 'potasio'],
+  'Yogur griego con nueces, chía y arándanos': ['proteina', 'probióticos', 'calcio', 'omega-3', 'fibra', 'antocianinas', 'polifenoles', 'magnesio'],
+  'Avena con leche, almendras y fresas': ['beta-glucanos', 'fibra', 'magnesio', 'proteina', 'calcio', 'vitamina-c', 'antocianinas'],
+  'Tostada integral con salmón ahumado y aguacate': ['proteina', 'omega-3', 'grasa-saludable', 'vitamina-d', 'colina', 'selenio', 'potasio'],
+  'Omelette de espinaca con queso y tomate': ['proteina', 'hierro', 'magnesio', 'folato', 'vitamina-c', 'licopeno', 'calcio', 'colina'],
+  // Almuerzos
+  'Salmón a la plancha con quinoa y brócoli': ['proteina', 'omega-3', 'vitamina-d', 'selenio', 'colina', 'fibra', 'sulforafano', 'magnesio', 'hierro', 'folato', 'vitamina-c'],
+  'Pollo con ensalada de aguacate y garbanzos': ['proteina', 'grasa-saludable', 'fibra', 'potasio', 'folato', 'colina', 'selenio', 'hierro', 'zinc'],
+  'Tacos de frijoles con guacamole y pico de gallo': ['proteina', 'fibra', 'grasa-saludable', 'potasio', 'folato', 'magnesio', 'hierro', 'licopeno', 'vitamina-c'],
+  'Bowl de arroz integral con tofu y verduras': ['proteina', 'fibra', 'calcio', 'hierro', 'magnesio', 'selenio'],
+  'Lentejas guisadas con arroz integral y ensalada': ['proteina', 'fibra', 'hierro', 'folato', 'potasio', 'magnesio', 'vitamina-c'],
+  // Cenas
+  'Pescado blanco con espinacas salteadas y batata': ['proteina', 'vitamina-b12', 'yodo', 'hierro', 'magnesio', 'folato', 'vitamina-c', 'vitamina-a', 'potasio', 'fibra'],
+  'Tofu salteado con verduras y arroz integral': ['proteina', 'calcio', 'hierro', 'fibra', 'magnesio'],
+  'Omelette de champiñones con ensalada verde': ['proteina', 'colina', 'vitamina-d', 'fibra', 'vitamina-c'],
+  'Pechuga de pavo con puré de coliflor y brócoli': ['proteina', 'selenio', 'zinc', 'sulforafano', 'fibra', 'vitamina-c'],
+  'Ensalada tibia de quinoa, aguacate y huevo': ['proteina', 'fibra', 'grasa-saludable', 'potasio', 'magnesio', 'colina', 'hierro', 'folato'],
+};
