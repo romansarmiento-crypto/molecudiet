@@ -83,16 +83,20 @@ export async function POST(req: Request) {
       ? `Incluye en cada comida un campo "recipe" con un array de 3 a 5 pasos cortos de preparación en español (máx 15 palabras por paso).`
       : `No incluyas el campo "recipe".`;
 
+    const ingredientsRule = `Incluye SIEMPRE en cada comida un campo "ingredients" con un array de 2 a 6 nombres de alimentos principales en español (solo el nombre del alimento, sin cantidades, sin marcas, sin frases).`;
+
     const shape = includeRecipes
       ? `{
-  "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji", "recipe": ["paso 1", "paso 2", "paso 3"] },
-  "lunch": { "name": "...", "desc": "...", "emoji": "...", "recipe": ["..."] },
-  "dinner": { "name": "...", "desc": "...", "emoji": "...", "recipe": ["..."] }
+    const shape = includeRecipes
+      ? `{
+  "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji", "ingredients": ["ingrediente 1", "ingrediente 2"], "recipe": ["paso 1", "paso 2", "paso 3"] },
+  "lunch": { "name": "...", "desc": "...", "emoji": "...", "ingredients": ["..."], "recipe": ["..."] },
+  "dinner": { "name": "...", "desc": "...", "emoji": "...", "ingredients": ["..."], "recipe": ["..."] }
 }`
       : `{
-  "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji" },
-  "lunch": { "name": "...", "desc": "...", "emoji": "..." },
-  "dinner": { "name": "...", "desc": "...", "emoji": "..." }
+  "breakfast": { "name": "Nombre del desayuno", "desc": "Explicación molecular breve", "emoji": "Un emoji", "ingredients": ["ingrediente 1", "ingrediente 2"] },
+  "lunch": { "name": "...", "desc": "...", "emoji": "...", "ingredients": ["..."] },
+  "dinner": { "name": "...", "desc": "...", "emoji": "...", "ingredients": ["..."] }
 }`;
 
     const prompt = `Eres un experto en nutrición molecular. Genera un menú diario (desayuno, almuerzo y cena) que use como base o acompañamiento estos alimentos del usuario: ${list.join(', ')}.
@@ -103,6 +107,7 @@ Reglas:
 - Usa los alimentos indicados por el usuario en al menos una comida (idealmente en varias).
 - Si el usuario da alimentos que no combinan entre sí, acompáñalos con proteína/grasa/fibra para aplanar la glucosa.
 - ${recipeRule}
+- ${ingredientsRule}
 - Responde en español.
 - Descripciones cortas (máx 12 palabras) que mencionen el principio molecular.`;
 
@@ -207,6 +212,9 @@ Reglas:
       };
       if (includeRecipes && Array.isArray(m?.recipe) && m.recipe.length > 0) {
         base.recipe = m.recipe.slice(0, 8).map((s: any) => String(s).trim()).filter(Boolean);
+      }
+      if (Array.isArray(m?.ingredients) && m.ingredients.length > 0) {
+        base.ingredients = m.ingredients.slice(0, 10).map((s: any) => String(s).trim()).filter(Boolean);
       }
       return base;
     };
