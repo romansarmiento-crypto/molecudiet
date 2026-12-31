@@ -98,3 +98,17 @@ a:focus-visible {
   outline-offset: 2px;
   border-radius: 0.75rem;
 }
+
+/* Fix #16: accesibilidad móvil - botones más grandes y textos legibles */
+@media (max-width: 640px) {
+  button,
+  [role="button"],
+  summary {
+    min-height: 40px;
+  }
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 0.75rem !important;
+    line-height: 1rem !important;
+  }
+}
