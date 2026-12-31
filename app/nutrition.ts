@@ -119,8 +119,8 @@ export const NUTRIENT_DATA: Record<string, NutrientAmount> = {
   'chia': { proteinG: 17, proteinQuality: 0.6, healthyFatG: 31, fiberG: 34 },
   'linaza': { proteinG: 18, proteinQuality: 0.6, healthyFatG: 42, fiberG: 27 },
   'quinoa': { proteinG: 14, proteinQuality: 0.8, carbComplexG: 18, fiberG: 7 },
-  'amaranto': { proteinG: 14, proteinQuality: 0.8, carbComplexG: 55, fiberG: 7 },
-  'avena': { proteinG: 17, proteinQuality: 0.7, carbComplexG: 55, fiberG: 10 },
+  'avena': { proteinG: 2.5, proteinQuality: 0.7, carbComplexG: 12, fiberG: 1.7 },
+  'amaranto': { proteinG: 3.8, proteinQuality: 0.8, carbComplexG: 19, fiberG: 1.6 },
   // ─── CARBOHIDRATOS COMPLEJOS ───
   'arepa-maiz': { carbComplexG: 40 },
   'arepa-yuca': { carbComplexG: 36 },
