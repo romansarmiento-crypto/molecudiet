@@ -583,7 +583,9 @@ function MolecuDiet() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const res = await fetch('/api/menu', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foods: ingredients, includeRecipes }), signal: controller.signal });
+      const prof = profile ? PROFILES.find((x) => x.id === profile) || null : null;
+      const profilePayload = prof ? { name: prof.name, description: prof.description, prioritize: prof.prioritize, tips: prof.tips, caution: prof.caution } : null;
+      const res = await fetch('/api/menu', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foods: ingredients, includeRecipes, profile: profilePayload }), signal: controller.signal });
       const text = await res.text();
       let data: any = null;
       try { data = JSON.parse(text); } catch { data = { error: `Respuesta inválida (HTTP ${res.status})` }; }
