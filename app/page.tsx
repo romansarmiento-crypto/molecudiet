@@ -1016,7 +1016,7 @@ export default function MolecuDiet() {
                   <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {compareMode ? `Plato ${editing} · ${editing === 'A' ? 'Original' : 'Alternativa'}` : 'Plato molecular'}
                   </p>
-                  <h3 className="mt-0.5 text-base font-bold text-slate-900">{plate.length} / {MAX_PLATE_ITEMS} alimentos</h3>
+                  <h3 className="mt-0.5 text-base font-bold text-slate-900" aria-live="polite">{plate.length} / {MAX_PLATE_ITEMS} alimentos</h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {compareMode ? (
@@ -1110,6 +1110,8 @@ export default function MolecuDiet() {
                               step={10}
                               value={item.portion}
                               onChange={(e) => updatePortion(idx, Number(e.target.value))}
+                              aria-label={`Porción de ${food.name} en gramos`}
+                              aria-valuetext={`${item.portion} gramos`}
                               className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-slate-200 accent-emerald-500"
                             />
                             <span className="w-12 text-right text-xs font-medium tabular-nums text-slate-600">{item.portion} g</span>
@@ -1138,7 +1140,7 @@ export default function MolecuDiet() {
                       </div>
                     </div>
 
-                    <div className={`rounded-2xl border p-3 ${gl.level === 'low' ? 'border-emerald-200 bg-emerald-50' : gl.level === 'medium' ? 'border-amber-200 bg-amber-50' : 'border-red-200 bg-red-50'}`}>
+                    <div className={`rounded-2xl border p-3 ${gl.level === 'low' ? 'border-emerald-200 bg-emerald-50' : gl.level === 'medium' ? 'border-amber-200 bg-amber-50' : 'border-red-200 bg-red-50'}`} aria-live="polite" aria-label={`Carga glucémica total: ${gl.total}, categoría ${gl.label}`}>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Carga glucémica total</p>
                       <p className={`mt-1 text-2xl font-extrabold tabular-nums ${gl.level === 'low' ? 'text-emerald-700' : gl.level === 'medium' ? 'text-amber-700' : 'text-red-700'}`}>{gl.total}</p>
                       <p className="mt-1 text-[11px] text-slate-600">Categoría: <span className="font-semibold">{gl.label}</span> · CG = Σ(IG × carbohidratos / 100).</p>
@@ -1374,7 +1376,7 @@ export default function MolecuDiet() {
                     </details>
 
                     {score && (
-                      <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+                      <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm" role="status" aria-live="polite" aria-label={`Puntuación molecular del plato: ${score.total} de 100, ${score.label}`}>
                         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Puntuación molecular del plato</p>
                         <div className="mt-1 flex items-baseline gap-2">
                           <span className="text-5xl font-extrabold tabular-nums text-slate-900">{score.total}</span>
