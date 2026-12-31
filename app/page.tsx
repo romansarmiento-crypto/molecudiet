@@ -13,7 +13,7 @@ import {
 } from './storage';
 import { LESSONS, LESSON_CATEGORIES, type LessonCategory } from './lessons';
 import { SOURCES, sourceUrl } from './sources';
-import { MAIN_CATEGORIES, NUTRIENT_DATA, type MainCategoryId } from './nutrition';
+import { MAIN_CATEGORIES, NUTRIENT_DATA, getWeightState, type MainCategoryId } from './nutrition';
 import { IconSearch, IconFlask, IconPlate, IconTraffic, IconSparkles, IconRobot, IconCart, IconBook } from './components/Icons';
 import { GlucoseChart, GlucoseCompareChart } from './components/Charts';
 import { getPortionMeta } from './portions';
@@ -1200,13 +1200,22 @@ function MolecuDiet() {
                       const st = semaforoStyles[food.semaforo];
                       return (
                         <div key={item.foodId} className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3 transition hover:border-slate-300">
-                          <div className="flex items-center gap-2">
+                                                  <div className="flex items-center gap-2">
                             <span className="text-lg">{food.emoji}</span>
                             <span className="text-sm font-semibold text-slate-800">{food.name}</span>
                             <span className={`h-2 w-2 rounded-full ${st.dot}`} />
                             <span className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${st.bg} ${st.text} ${st.border}`}>
                               {food.semaforo.toUpperCase()}
                             </span>
+                            {(() => {
+                              const ws = getWeightState(food.id);
+                              if (!ws) return null;
+                              return (
+                                <span className="rounded-full border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600">
+                                  {ws === 'raw' ? 'en seco' : 'cocido'}
+                                </span>
+                              );
+                            })()}
                             <button
                               onClick={() => removeFromPlate(idx)}
                               aria-label={`Quitar ${food.name}`}
