@@ -396,7 +396,7 @@ type ScoreInput = {
   tags: BioTag[];
 };
 
-export function computePlateScore(items: ScoreInput[]): PlateScore {
+export function computePlateScore(items: ScoreInput[], profile?: Profile | null): PlateScore {
   const breakdown: ScoreBreakdown[] = [];
 
   const hasProtein = items.some((i) => i.type === 'protein' || i.tags.includes('proteina'));
@@ -451,16 +451,32 @@ export function computePlateScore(items: ScoreInput[]): PlateScore {
       : 'Añade variedad de colores: vegetales, frutas del bosque, pescado azul, semillas.',
   });
 
+  // FIX #10: bonus por perfil metabólico (bioactivos prioritarios presentes en el plato)
+  if (profile && profile.prioritize.length > 0) {
+    const plateTags = new Set<BioTag>();
+    for (const i of items) for (const t of i.tags) plateTags.add(t);
+    const matched = profile.prioritize.filter((t) => plateTags.has(t));
+    if (matched.length > 0) {
+      const profileBonus = Math.min(15, matched.length * 3);
+      breakdown.push({
+        label: `Perfil: ${profile.name}`,
+        score: profileBonus,
+        max: 15,
+        hint: `${matched.length} bioactivo${matched.length > 1 ? 's' : ''} prioritario${matched.length > 1 ? 's' : ''}: ${matched.map((t) => TAG_LABELS[t]).join(', ')}.`,
+      });
+    }
+  }
+
   let total = breakdown.reduce((s, b) => s + b.score, 0);
 
   // FIX #5: la carga glucémica alta limita el techo del puntaje
   if (totalGL > 30) total = Math.min(total, 40);
   else if (totalGL > 19) total = Math.min(total, 70);
+  total = Math.min(100, total);
 
   const label = total >= 80 ? 'Excelente' : total >= 60 ? 'Bueno' : total >= 40 ? 'Mejorable' : 'Débil';
   return { total, label, breakdown };
 }
-
 // ─── PERFILES METABÓLICOS ───
 export type ProfileId =
   | 'insulina' | 'diabetes2' | 'higado' | 'colesterol' | 'hipertension'
