@@ -281,6 +281,7 @@ export default function MolecuDiet() {
 
   const [plateA, setPlateA] = useState<PlateItem[]>([]);
   const [plateB, setPlateB] = useState<PlateItem[]>([]);
+  const [plateHydrated, setPlateHydrated] = useState(false);
   const [compareMode, setCompareMode] = useState(false);
   const [editing, setEditing] = useState<'A' | 'B'>('A');
 
@@ -303,6 +304,45 @@ export default function MolecuDiet() {
   const activePlate = compareMode ? (editing === 'A' ? plateA : plateB) : plateA;
 
   useEffect(() => { setSavedPlates(loadSavedPlates()); }, []);
+
+  // Fix #18: hidratar alimentos IA + plato A/B desde localStorage al montar
+  useEffect(() => {
+    try {
+      const rawAi = window.localStorage.getItem('molecudiet_ai_foods_v1');
+      if (rawAi) {
+        const parsed = JSON.parse(rawAi);
+        if (Array.isArray(parsed)) {
+          for (const f of parsed) {
+            if (f && f.id && !FOODS.some((x) => x.id === f.id)) FOODS.push(f);
+          }
+        }
+      }
+      const rawA = window.localStorage.getItem('molecudiet_plate_a_v1');
+      if (rawA) {
+        const parsed = JSON.parse(rawA);
+        if (Array.isArray(parsed)) setPlateA(parsed);
+      }
+      const rawB = window.localStorage.getItem('molecudiet_plate_b_v1');
+      if (rawB) {
+        const parsed = JSON.parse(rawB);
+        if (Array.isArray(parsed)) setPlateB(parsed);
+      }
+    } catch {}
+    setPlateHydrated(true);
+  }, []);
+
+  // Fix #18: persistir plato A en localStorage (solo después de hidratar)
+  useEffect(() => {
+    if (!plateHydrated) return;
+    try { window.localStorage.setItem('molecudiet_plate_a_v1', JSON.stringify(plateA)); } catch {}
+  }, [plateA, plateHydrated]);
+
+  // Fix #18: persistir plato B en localStorage (solo después de hidratar)
+  useEffect(() => {
+    if (!plateHydrated) return;
+    try { window.localStorage.setItem('molecudiet_plate_b_v1', JSON.stringify(plateB)); } catch {}
+  }, [plateB, plateHydrated]);
+  
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -383,7 +423,13 @@ export default function MolecuDiet() {
       try { data = JSON.parse(text); } catch { data = { error: `Respuesta inválida (HTTP ${res.status})` }; }
       if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
       const food = data as Food;
-      if (!FOODS.some((f) => f.id === food.id)) FOODS.push(food);
+      if (!FOODS.some((f) => f.id === food.id)) {
+        FOODS.push(food);
+        try {
+          const aiFoods = FOODS.filter((f) => f.id.startsWith('ai-'));
+          window.localStorage.setItem('molecudiet_ai_foods_v1', JSON.stringify(aiFoods));
+        } catch {}
+      }
       if (!FOODS.some((f) => f.id === food.id)) FOODS.push(food); aiCache.current.set(key, food); addToPlate(food);
     } catch (e: any) {
       if (e?.name === 'AbortError') setAiError('La búsqueda tardó demasiado. Intenta de nuevo.');
