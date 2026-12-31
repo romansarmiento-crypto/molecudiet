@@ -584,6 +584,47 @@ function MolecuDiet() {
       else setMenuError(e?.message || 'No se pudo generar el menú');
     } finally { clearTimeout(timer); setMenuLoading(false); }
   };
+  const findFoodByName = (name: string): Food | null => {
+    const key = normalize(name);
+    return FOODS.find((f) => normalize(f.name) === key)
+      || FOODS.find((f) => normalize(f.name).includes(key))
+      || FOODS.find((f) => key.includes(normalize(f.name)))
+      || null;
+  };
+
+  const handleMenuToShopping = () => {
+    if (!menu) return;
+    const ingredientSet = new Set<string>();
+    [menu.breakfast, menu.lunch, menu.dinner].forEach((m) => {
+      (m.ingredients || []).forEach((i) => ingredientSet.add(i));
+    });
+    if (ingredientSet.size === 0) {
+      setMenuError('Este menú no tiene ingredientes identificados.');
+      return;
+    }
+    const items: PlateItem[] = [];
+    ingredientSet.forEach((ing) => {
+      const food = findFoodByName(ing);
+      if (food && !items.some((i) => i.foodId === food.id)) {
+        items.push({ foodId: food.id, portion: getPortionMeta(food.id).defaultG });
+      }
+    });
+    if (items.length === 0) {
+      setMenuError('No se pudieron identificar los ingredientes del menú en el catálogo.');
+      return;
+    }
+    const newSaved: SavedPlate = {
+      id: makeId(),
+      name: `Menú del día (${items.length} ingredientes)`,
+      items,
+      savedAt: Date.now(),
+    };
+    const next = [newSaved, ...savedPlates].slice(0, 30);
+    setSavedPlates(next);
+    persistSavedPlates(next);
+    setShoppingSource(newSaved.id);
+    setTab('compras');
+  };
 
   const currentProfile = profile ? PROFILES.find((x) => x.id === profile) || null : null;
 
@@ -1693,6 +1734,16 @@ function MolecuDiet() {
                   <MealCard label="Almuerzo" labelColor="text-blue-600" data={menu.lunch} showRecipe={includeRecipes} />
                   <MealCard label="Cena" labelColor="text-indigo-600" data={menu.dinner} showRecipe={includeRecipes} />
                 </div>
+                {[menu.breakfast, menu.lunch, menu.dinner].some((m) => m.ingredients && m.ingredients.length > 0) && (
+                  <div className="flex justify-center pt-2">
+                    <button
+                      onClick={handleMenuToShopping}
+                      className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+                    >
+                      🛒 Preparar lista de compras con este menú
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 p-8 text-center">
